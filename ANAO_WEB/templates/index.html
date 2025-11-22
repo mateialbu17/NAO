@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAO Cockpit V11 (Final)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600;800&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #f8fafc; --sidebar: #ffffff; --primary: #0ea5e9; --text: #0f172a; --danger: #ef4444; --success: #10b981; --warning: #f59e0b; }
+        body { margin:0; font-family:'Inter',sans-serif; background:var(--bg); display:flex; height:100vh; color:var(--text); overflow:hidden; }
+
+        /* SIDEBAR */
+        .sidebar { width:260px; background:var(--sidebar); padding:25px; display:flex; flex-direction:column; border-right:1px solid #e2e8f0; }
+        .logo { font-size:1.5rem; font-weight:800; color:var(--primary); margin-bottom:40px; }
+        .nav-item { padding:15px; border-radius:12px; cursor:pointer; font-weight:600; color:#64748b; display:flex; gap:10px; margin-bottom:5px; transition:0.2s; }
+        .nav-item:hover { background:#f1f5f9; color:var(--primary); }
+        .nav-item.active { background:#e0f2fe; color:var(--primary); }
+        .status-box { margin-top:auto; padding:15px; background:#f1f5f9; border-radius:12px; }
+        .disconnect-btn { margin-top:10px; width:100%; background:#fee2e2; color:var(--danger); padding:10px; border:none; border-radius:8px; font-weight:bold; cursor:pointer; }
+
+        .main { flex:1; padding:30px; display:none; overflow-y:auto; }
+        .main.active { display:grid; grid-template-columns: 1fr 350px; gap:30px; }
+        .full-col { grid-template-columns: 1fr; }
+        .card { background:white; border-radius:20px; padding:25px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom:20px; position:relative; }
+        h2 { margin:0 0 20px 0; font-size:1rem; color:#64748b; text-transform:uppercase; }
+
+        /* --- DIAGNOSTICS VIZUAL (POZA REALA) --- */
+        .diag-container {
+            position: relative;
+            width: 100%;
+            max-width: 350px;
+            margin: 0 auto;
+        }
+
+        .diag-img {
+            width: 100%;
+            display: block;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+        }
+
+        /* Temperature Badges */
+        .temp-badge {
+            position: absolute; padding: 4px 8px; border-radius: 6px;
+            font-size: 0.85rem; font-weight: bold; color: white; background: #10b981;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2); cursor:help;
+            transition: transform 0.2s;
+            z-index: 10;
+            border: 1px solid white;
+        }
+        .temp-badge:hover { transform: scale(1.2); z-index: 20; }
+
+        /* --- POZITIONARE (Robotul se uita la noi, deci Stanga imaginii e Dreapta lui) --- */
+        #t_Head { top: 5%; left: 50%; transform: translateX(-50%); }
+
+        /* ROBOT DREAPTA (Stanga imaginii) */
+        #t_RShoulder { top: 23%; left: 12%; }
+        #t_RElbow    { top: 40%; left: 2%; }
+        #t_RHip      { top: 50%; left: 28%; }
+        #t_RKnee     { top: 72%; left: 28%; }
+        #t_RAnkle    { top: 92%; left: 22%; }
+
+        /* ROBOT STANGA (Dreapta imaginii) */
+        #t_LShoulder { top: 23%; right: 12%; }
+        #t_LElbow    { top: 40%; right: 2%; }
+        #t_LHip      { top: 50%; right: 28%; }
+        #t_LKnee     { top: 72%; right: 28%; }
+        #t_LAnkle    { top: 92%; right: 22%; }
+
+        .warn-box { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.95rem; display: none; box-shadow: 0 4px 6px rgba(220, 38, 38, 0.1); }
+
+        /* HUD & CAMERA CSS */
+        .cam-container { position:relative; background:black; border-radius:16px; overflow:hidden; aspect-ratio: 4/3; display:flex; justify-content:center; align-items:center; box-shadow: 0 10px 20px rgba(0,0,0,0.2); perspective: 800px; }
+        .cam-img { width:100%; height:100%; object-fit:contain; filter: contrast(1.1) saturate(1.2); }
+        .trajectory-box { position:absolute; bottom: -40px; left:50%; transform:translateX(-50%) rotateX(60deg); width:300px; height:400px; pointer-events:none; display:flex; justify-content:space-between; opacity:0.3; transition: opacity 0.3s; z-index: 2; }
+        .t-line { width:10px; height:100%; background:linear-gradient(to top, #0ea5e9 20%, transparent 90%); transition: transform 0.2s ease-out; border-radius:5px; box-shadow: 0 0 15px #0ea5e9; }
+        .turning-left .t-line-l { transform: rotate(-25deg) translateX(30px); height: 90%; } .turning-left .t-line-r { transform: rotate(-25deg) translateX(30px); }
+        .turning-right .t-line-l { transform: rotate(25deg) translateX(-30px); } .turning-right .t-line-r { transform: rotate(25deg) translateX(-30px); height: 90%; }
+        .orientation-widget { position:absolute; top:15px; right:60px; width:50px; height:50px; background:rgba(0,0,0,0.5); border-radius:50%; border:1px solid rgba(255,255,255,0.3); display:flex; justify-content:center; align-items:center; pointer-events:none; z-index:3; }
+        .robot-body { width:8px; height:16px; background:#94a3b8; border-radius:2px; position:absolute; }
+        .robot-head { width:0; height:0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--primary); position:absolute; transform-origin: center 13px; transition: transform 0.2s; top: 8px; }
+        .crosshair { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:20px; height:20px; pointer-events:none; opacity:0.5; z-index:3; }
+        .crosshair::before, .crosshair::after { content:''; position:absolute; background:rgba(255,255,255,0.8); }
+        .crosshair::before { width:2px; height:100%; left:50%; transform:translateX(-50%); }
+        .crosshair::after { width:100%; height:2px; top:50%; transform:translateY(-50%); }
+        .hud-overlay { position:absolute; bottom:0; left:0; width:100%; height:30%; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); display:flex; justify-content:space-between; align-items:flex-end; padding: 15px; box-sizing:border-box; pointer-events:none; z-index:3; }
+        .park-zone { display:flex; gap:4px; align-items:flex-end; }
+        .park-bar { width:20px; background:rgba(255,255,255,0.2); border-radius:3px; border:1px solid rgba(255,255,255,0.3); transition:0.2s; }
+        .park-bar:nth-child(1) { height: 15px; } .park-bar:nth-child(2) { height: 30px; } .park-bar:nth-child(3) { height: 45px; } .park-bar:nth-child(4) { height: 65px; }
+        .active-g { background: var(--success); box-shadow: 0 0 10px var(--success); opacity:1; }
+        .active-y { background: var(--warning); box-shadow: 0 0 10px var(--warning); opacity:1; }
+        .active-r { background: var(--danger);  box-shadow: 0 0 15px var(--danger);  opacity:1; animation: blink 0.3s infinite; }
+        @keyframes blink { 50% { opacity: 0.5; } }
+        .dist-text { color: white; font-family: 'Rajdhani', monospace; font-weight:bold; font-size: 1.2rem; background: rgba(0,0,0,0.6); padding: 2px 8px; border-radius: 6px; margin-bottom: 5px; text-align:center;}
+        .switch-cam-btn { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.2); backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.5); border-radius: 50%; width: 40px; height: 40px; cursor: pointer; pointer-events:auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; transition: 0.2s; z-index:4; }
+        .switch-cam-btn:hover { background: rgba(255,255,255,0.4); transform: rotate(180deg); }
+
+        /* CONTROLS */
+        .d-pad { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:20px; }
+        .d-pad button { padding:20px 0; font-size:1.5rem; background:#f1f5f9; border:none; border-radius:12px; color:var(--text); transition:0.1s; }
+        .d-pad button.pressed { background:var(--primary); color:white; transform:scale(0.95); }
+        button { cursor:pointer; transition:0.2s; border:none; }
+        .btn-act { width:100%; padding:15px; border-radius:12px; background:var(--primary); color:white; font-weight:600; margin-bottom:10px; }
+        .btn-act.sec { background:#f1f5f9; color:var(--text); }
+        .btn-act.danger { background:var(--danger); }
+        .btn-remote-off { background:#f1f5f9; color:#1e293b; border:1px solid #cbd5e1; }
+        .btn-remote-on { background:#d1fae5 !important; color:#065f46 !important; border:1px solid #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
+        input[type="text"] { width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; box-sizing:border-box; margin-bottom:10px; }
+        .chat-log { height:300px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:12px; padding:15px; display:flex; flex-direction:column; gap:8px; }
+        .msg { padding:8px 12px; border-radius:10px; font-size:0.9rem; max-width:80%; }
+        .msg.TU { align-self:flex-end; background:#e0f2fe; color:var(--primary); }
+        .msg.NAO { align-self:flex-start; background:#f1f5f9; }
+        .msg.VOCE { align-self:flex-end; background:#ecfdf5; color:var(--success); border:1px solid #6ee7b7; }
+        .tele-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .tele-box { background: #f8fafc; padding: 20px; border-radius: 16px; text-align: center; border: 1px solid #e2e8f0; }
+        .tele-val { font-size: 1.8rem; font-weight: 800; color: var(--primary); margin:10px 0; }
+        .tele-lbl { font-size: 0.9rem; color: var(--gray); font-weight:600; }
+        .beh-list { max-height:300px; overflow-y:auto; }
+        .beh-item { padding:10px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; justify-content:space-between; }
+        .login-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.95); display:flex; align-items:center; justify-content:center; z-index:100; }
+        .login-card { background:white; padding:40px; border-radius:24px; box-shadow:0 20px 50px rgba(0,0,0,0.1); width:320px; text-align:center; }
+        .hist-item { padding:8px; background:#f8fafc; margin:5px 0; border-radius:8px; cursor:pointer; text-align:left; font-size:0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="login-overlay" id="loginScreen">
+        <div class="login-card">
+            <h1 style="color:var(--primary);">NAO LOGIN</h1>
+            <input type="text" id="ipInput" placeholder="192.168.1.X" style="text-align:center; font-size:1.1rem;">
+            <button class="btn-act" onclick="connect()">CONECTEAZA</button>
+            <div id="connMsg" style="color:red; font-size:0.9rem; margin-top:10px;"></div>
+            <div style="text-align:left; margin-top:20px;">
+                <small style="color:var(--gray)">ISTORIC RECENT:</small>
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="logo">NAO CTRL</div>
+        <div class="nav-item active" onclick="setTab('dash', event)"><span>🎮</span> Control</div>
+        <div class="nav-item" onclick="setTab('event', event)"><span>✨</span> Eveniment</div>
+        <div class="nav-item" onclick="setTab('tele', event)"><span>📊</span> Telemetrie</div>
+        <div class="nav-item" onclick="setTab('chat', event)"><span>💬</span> Chat</div>
+        <div class="nav-item" onclick="setTab('adv', event)"><span>⚙️</span> Avansat</div>
+
+        <div class="status-box">
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Baterie</span> <span id="batVal">--%</span></div>
+            <div style="height:6px; background:#e2e8f0; border-radius:3px;"><div id="batFill" style="height:100%; width:0%; background:var(--success);"></div></div>
+            <div id="chargeState" style="font-size:0.8rem; text-align:right; margin-top:5px; color:var(--primary); font-weight:bold;"></div>
+            <button class="disconnect-btn" onclick="disconnect()">DECONECTARE</button>
+        </div>
+    </div>
+
+    <div class="main active" id="dash">
+        <div>
+            <div class="card" style="padding:0; overflow:hidden; background:black;">
+                <div class="cam-container">
+                    <div class="overlay" style="z-index:10; color:white; position:absolute; top:15px; left:15px;">LIVE</div>
+
+                    <div class="orientation-widget" title="Directie Privire">
+                        <div class="robot-body"></div>
+                        <div id="headNeedle" class="robot-head"></div>
+                    </div>
+
+                    <div class="crosshair"></div>
+
+                    <div class="trajectory-box" id="trajectory">
+                        <div class="t-line t-line-l"></div>
+                        <div class="t-line t-line-r"></div>
+                    </div>
+
+                    <div class="switch-cam-btn" onclick="switchCamera()" title="Schimba Camera">🔄</div>
+
+                    <img id="camImg" class="cam-img" src="" alt="Offline">
+
+                    <div class="hud-overlay">
+                        <div style="text-align:center;">
+                            <div class="dist-text" id="valL">-- m</div>
+                            <div class="park-zone" id="zoneL"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div class="dist-text" id="valR">-- m</div>
+                            <div class="park-zone" id="zoneR" style="flex-direction:row-reverse;"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h2>Control</h2>
+                <div class="d-pad"><div></div><button id="btn-w">W</button><div></div><button id="btn-a">A</button><button id="btn-s">S</button><button id="btn-d">D</button></div>
+            </div>
+        </div>
+        <div>
+            <div class="card">
+                <h2>Setari & Siguranta</h2>
+                <label>Viteza: <span id="lblSpeed" style="font-weight:bold; color:var(--primary);">50%</span></label>
+                <input type="range" style="width:100%" min="10" max="100" value="50" oninput="updateSpeed(this.value)">
+                <label>Volum</label>
+                <input type="range" id="volInput" style="width:100%" min="0" max="100" value="60" onchange="setCfg('vol', this.value)">
+                <hr style="border:0; border-top:1px solid #eee; margin:20px 0;">
+
+                <button id="btnRemote" class="btn-act btn-remote-off" onclick="toggleRemote()">🎮 REMOTE MODE (OFF)</button>
+            </div>
+            <div class="card">
+                <h2>Actiuni</h2>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button class="btn-act sec" onclick="act('stand')">RIDICA</button>
+                    <button class="btn-act sec" onclick="act('sit')">ASEAZA</button>
+                </div>
+                <button class="btn-act danger" onclick="act('shutdown')">OPRIRE</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main full-col" id="event">
+        <div class="card" style="max-width:600px; margin:auto;">
+            <h1>Mod Show & Eveniment</h1>
+            <button class="btn-act" style="height:80px; font-size:1.2rem; background:linear-gradient(45deg, #ef4444, #f59e0b);" onclick="act('dance_show')">🎵 START DANS + MUZICA ROBOT</button>
+            <button class="btn-act sec" onclick="act('presentation')">🎤 PREZENTARE</button>
+            <button class="btn-act sec" onclick="act('wave')">👋 SALUTA</button>
+        </div>
+    </div>
+
+    <div class="main full-col" id="tele">
+        <div class="card" style="max-width:800px; margin:0 auto;">
+            <h1 style="text-align:center;">Diagnostic Sistem</h1>
+            <div id="warnBox" class="warn-box"></div>
+
+            <div class="diag-container">
+                <img src="/static/nao_full.png" class="diag-img" alt="NAO Diagram">
+
+                <div id="t_Head" class="temp-badge">--°C</div>
+
+                <div id="t_LShoulder" class="temp-badge" title="Umar Stang">--</div>
+                <div id="t_LElbow" class="temp-badge" title="Cot Stang">--</div>
+                <div id="t_LHip" class="temp-badge" title="Sold Stang">--</div>
+                <div id="t_LKnee" class="temp-badge" title="Genunchi Stang">--</div>
+                <div id="t_LAnkle" class="temp-badge" title="Glezna Stanga">--</div>
+
+                <div id="t_RShoulder" class="temp-badge" title="Umar Drept">--</div>
+                <div id="t_RElbow" class="temp-badge" title="Cot Drept">--</div>
+                <div id="t_RHip" class="temp-badge" title="Sold Drept">--</div>
+                <div id="t_RKnee" class="temp-badge" title="Genunchi Drept">--</div>
+                <div id="t_RAnkle" class="temp-badge" title="Glezna Dreapta">--</div>
+            </div>
+
+            <div style="margin-top:30px; display:flex; justify-content:space-around; text-align:center;">
+                <div>
+                    <div style="font-size:0.9rem; color:#64748b;">CONSUM TOTAL</div>
+                    <div id="valCurrent" style="font-size:1.5rem; font-weight:bold; color:var(--primary);">-- A</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main full-col" id="chat">
+        <div class="card" style="height:100%;">
+            <div class="chat-log" id="chatArea"></div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <input type="text" id="ttsMsg" placeholder="Scrie mesaj...">
+                <button class="btn-act" style="width:100px; margin:0;" onclick="say()">TRIMITE</button>
+            </div>
+            <button id="btnVoice" class="btn-act sec" style="margin-top:15px;" onclick="togVoice()">🎤 MICROFON</button>
+        </div>
+    </div>
+
+    <div class="main full-col" id="adv">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between;">
+                <h2>Behaviors</h2>
+                <button class="btn-act sec" style="width:auto; padding:5px 15px;" onclick="loadBeh()">Refresh</button>
+            </div>
+            <div class="beh-list" id="behList"></div>
+        </div>
+    </div>
+
+<script>
+    let currentSpd = 0.5;
+    let keys = {w:false, a:false, s:false, d:false, space:false};
+    let moveController = new AbortController();
+    let remoteModeActive = false;
+    let isToggling = false;
+
+    function setTab(id, e) {
+        document.querySelectorAll('.main').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+    }
+
+    function loadHistory() {
+        fetch('/api/history').then(r=>r.json()).then(l=>{
+            let h = "";
+            if(l) l.forEach(ip => h += `<div class="hist-item" onclick="document.getElementById('ipInput').value='${ip}'">${ip}</div>`);
+            document.getElementById('historyList').innerHTML = h;
+        }).catch(e=>{});
+    }
+    loadHistory();
+
+    function connect() {
+        let ip = document.getElementById('ipInput').value;
+        document.getElementById('connMsg').innerText = "Conectare...";
+        fetch('/api/connect', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'ip='+ip})
+        .then(r=>r.json()).then(d=>{
+            if(d.status=='ok') {
+                document.getElementById('loginScreen').style.display = 'none';
+                startPolling(); startCam(); startHeartbeat();
+            } else document.getElementById('connMsg').innerText = d.msg;
+        });
+    }
+
+    function disconnect() { fetch('/api/disconnect', {method:'POST'}); location.reload(); }
+    function startCam() { document.getElementById('camImg').src = "/video_feed?" + Date.now(); }
+    function switchCamera() { fetch('/api/switch_camera', {method:'POST'}).then(r=>r.json()); }
+
+    let displayedMsgIds = new Set();
+
+    function startPolling() {
+        // HUD rapid (150ms)
+        setInterval(() => {
+            fetch('/api/telemetry').then(r=>r.json()).then(d=>{
+                updateHUD('zoneL', 'valL', d.sonar_left);
+                updateHUD('zoneR', 'valR', d.sonar_right);
+                if(document.getElementById('tele').classList.contains('active')) {
+                    updateDiagnostics(d);
+                }
+            }).catch(e=>{});
+        }, 150);
+
+        // Status lent (1s)
+        setInterval(() => {
+            fetch('/api/update').then(r=>r.json()).then(d=>{
+                let b = d.battery;
+                document.getElementById('batVal').innerText = b+"%";
+                document.getElementById('batFill').style.width = b+"%";
+                document.getElementById('batFill').style.background = d.charging ? "#3b82f6" : (b<20?"#ef4444":"#10b981");
+                document.getElementById('chargeState').innerText = d.charging ? "⚡ Incarcare" : "Pe baterie";
+
+                if(!isToggling && d.remote !== undefined && d.remote !== remoteModeActive) {
+                    remoteModeActive = d.remote;
+                    updateRemoteUI();
+                }
+
+                if(d.obs) document.getElementById('zoneL').parentElement.style.border = "3px solid red";
+                else if (!keys.space) document.getElementById('zoneL').parentElement.style.border = "none";
+
+                if(d.logs.length > 0) {
+                    d.logs.forEach(log => {
+                        if(!displayedMsgIds.has(log.id)) {
+                            displayedMsgIds.add(log.id);
+                            let msg = `<div class="msg ${log.sender}"><b>${log.sender}:</b> ${log.msg}</div>`;
+                            document.getElementById('chatArea').innerHTML += msg;
+                            document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+                        }
+                    });
+                }
+                let bv = document.getElementById('btnVoice');
+                if(d.voice_active) { bv.innerText="🛑 OPRESTE MICROFON"; bv.style.background="#fee2e2"; bv.style.color="red"; }
+                else { bv.innerText="🎤 MICROFON"; bv.style.background="#f1f5f9"; bv.style.color="#333"; }
+            }).catch(e=>{});
+        }, 1000);
+    }
+
+    function updateHUD(zoneId, txtId, val) {
+        document.getElementById(txtId).innerText = val + " m";
+        let zone = document.getElementById(zoneId);
+        let bars = zone.children;
+        for(let b of bars) b.className = 'park-bar';
+        if(val < 1.2) bars[0].classList.add('active-g');
+        if(val < 0.7) bars[1].classList.add('active-g');
+        if(val < 0.45) { bars[0].className='park-bar active-y'; bars[1].className='park-bar active-y'; bars[2].className='park-bar active-y'; }
+        if(val < 0.29) { for(let b of bars) b.className = 'park-bar active-r'; }
+    }
+
+    function updateTrajectory(x, t) {
+        let traj = document.getElementById('trajectory');
+        let needle = document.getElementById('headNeedle');
+        if(Math.abs(x) > 0 || Math.abs(t) > 0 || keys.space) traj.style.opacity = "1.0";
+        else traj.style.opacity = "0.3";
+        traj.className = "trajectory-box";
+        if(t > 0.1) traj.classList.add('turning-left');
+        else if(t < -0.1) traj.classList.add('turning-right');
+        if(remoteModeActive) {
+            if(t > 0.1) needle.style.transform = "rotate(-30deg)";
+            else if(t < -0.1) needle.style.transform = "rotate(30deg)";
+            else needle.style.transform = "rotate(0deg)";
+        } else { needle.style.transform = "rotate(0deg)"; }
+    }
+
+    function updateDiagnostics(d) {
+        if(d.current) document.getElementById('valCurrent').innerText = d.current + " A";
+        let wb = document.getElementById('warnBox');
+        if(d.warnings && d.warnings.length > 0) {
+            wb.style.display = "block";
+            wb.innerHTML = "<b>AVERTISMENTE:</b><br>" + d.warnings.join("<br>");
+        } else { wb.style.display = "none"; }
+
+        if(d.joints) {
+            setTemp('t_Head', d.joints.HeadYaw);
+            setTemp('t_LShoulder', d.joints.LShoulderPitch); setTemp('t_RShoulder', d.joints.RShoulderPitch);
+            setTemp('t_LElbow', d.joints.LElbowYaw); setTemp('t_RElbow', d.joints.RElbowYaw);
+            setTemp('t_LHip', d.joints.LHipPitch); setTemp('t_RHip', d.joints.RHipPitch);
+            setTemp('t_LKnee', d.joints.LKneePitch); setTemp('t_RKnee', d.joints.RKneePitch);
+            setTemp('t_LAnkle', d.joints.LAnklePitch); setTemp('t_RAnkle', d.joints.RAnklePitch);
+        }
+    }
+
+    function setTemp(id, val) {
+        let el = document.getElementById(id);
+        if(!el) return;
+        el.innerText = (val || 0) + "°";
+        if(val < 55) el.style.background = "#10b981";
+        else if(val < 70) el.style.background = "#f59e0b";
+        else el.style.background = "#ef4444";
+    }
+
+    function sendMoveNow() {
+        let x=0, y=0, t=0;
+        if(keys.w) x = currentSpd;
+        if(keys.s) x = -currentSpd;
+        if(keys.a) t = currentSpd * 0.8;
+        if(keys.d) t = -currentSpd * 0.8;
+        updateTrajectory(x, t);
+        if (moveController) moveController.abort();
+        moveController = new AbortController();
+        fetch('/api/move_vector', {
+            method: 'POST', headers: {'Content-Type':'application/x-www-form-urlencoded'},
+            body: `x=${x}&y=${y}&t=${t}&high_step=${keys.space}`, signal: moveController.signal
+        }).catch(err => {});
+    }
+
+    function startHeartbeat() { setInterval(() => { if(keys.w || keys.a || keys.s || keys.d || keys.space) sendMoveNow(); }, 300); }
+
+    document.addEventListener('keydown', e=>{
+        if(document.activeElement.tagName=='INPUT') return;
+        if(e.repeat) return;
+        let k=e.key.toLowerCase();
+        if(e.code === 'Space') {
+            e.preventDefault();
+            keys.space = true;
+            try { document.getElementById('zoneL').parentElement.style.border = "4px solid #f59e0b"; } catch(err){}
+            sendMoveNow();
+            return;
+        }
+        if(keys.hasOwnProperty(k)) { keys[k]=true; document.getElementById('btn-'+k).classList.add('pressed'); sendMoveNow(); }
+    });
+
+    document.addEventListener('keyup', e=>{
+        let k=e.key.toLowerCase();
+        if(e.code === 'Space') {
+            keys.space = false;
+            try { document.getElementById('zoneL').parentElement.style.border = "none"; } catch(err){}
+            sendMoveNow();
+            return;
+        }
+        if(keys.hasOwnProperty(k)) { keys[k]=false; document.getElementById('btn-'+k).classList.remove('pressed'); sendMoveNow(); }
+    });
+
+    ['w','a','s','d'].forEach(k => {
+        let b=document.getElementById('btn-'+k);
+        if(!b) return;
+        b.onmousedown=()=>{ keys[k]=true; b.classList.add('pressed'); sendMoveNow(); };
+        b.onmouseup=()=>{ keys[k]=false; b.classList.remove('pressed'); sendMoveNow(); };
+        b.onmouseleave=()=>{ if(keys[k]){ keys[k]=false; b.classList.remove('pressed'); sendMoveNow(); }};
+        b.ontouchstart=(e)=>{ e.preventDefault(); keys[k]=true; b.classList.add('pressed'); sendMoveNow(); };
+        b.ontouchend=(e)=>{ e.preventDefault(); keys[k]=false; b.classList.remove('pressed'); sendMoveNow(); };
+    });
+
+    function updateSpeed(val) {
+        currentSpd = val / 100.0;
+        document.getElementById('lblSpeed').innerText = val + "%";
+        fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'type=speed&val='+val});
+    }
+
+    function act(a) { fetch('/api/action', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'act='+a}); }
+    function say() { let t=document.getElementById('ttsMsg').value; fetch('/api/say', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'text='+t}); document.getElementById('ttsMsg').value=""; }
+    function togVoice() { let st=document.getElementById('btnVoice').innerText.includes("MICROFON"); fetch('/api/toggle_voice', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'state='+st}); }
+
+    function toggleRemote() {
+        let btn = document.getElementById('btnRemote');
+        if(btn) btn.blur();
+        isToggling = true;
+        remoteModeActive = !remoteModeActive;
+        updateRemoteUI();
+        fetch('/api/toggle_protection', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'state='+remoteModeActive})
+        .then(r => { setTimeout(() => { isToggling = false; }, 500); })
+        .catch(e => { isToggling = false; });
+    }
+
+    function updateRemoteUI() {
+        let btn = document.getElementById('btnRemote');
+        if(remoteModeActive) { btn.innerText="🎮 REMOTE MODE (ON)"; btn.className = "btn-act btn-remote-on"; }
+        else { btn.innerText="🎮 REMOTE MODE (OFF)"; btn.className = "btn-act btn-remote-off"; }
+    }
+
+    function setCfg(t,v){ fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'type='+t+'&val='+v}); }
+    function loadBeh() { fetch('/api/behaviors').then(r=>r.json()).then(l=>{ let h=""; l.forEach(b=> h+=`<div class="beh-item" onclick="fetch('/api/run_behavior',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'name=${b}'})">${b} ▶</div>`); document.getElementById('behList').innerHTML=h; }); }
+</script>
+</body>
+</html>
