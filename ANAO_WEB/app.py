@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# NAO WEB COMMANDER v30.0 (Graceful Disconnect - Restore Autonomy)
+# NAO WEB COMMANDER v40.0 (HEAD LOOK FIX + ALL FEATURES)
 
 from flask import Flask, render_template, Response, request, jsonify
 import time
@@ -9,7 +9,23 @@ import threading
 import datetime
 import os
 from collections import deque
+# --- FIX PENTRU STRUCTURA TA ---
+# Aflam folderul unde este app.py (ANAO_WEB)
+current_folder = os.path.dirname(os.path.abspath(__file__))
+# Aflam folderul parinte (NAO), unde ai aruncat SDK-ul
+parent_folder = os.path.dirname(current_folder)
 
+# Ii spunem Python-ului sa caute module si in folderul parinte
+if parent_folder not in sys.path:
+    sys.path.append(parent_folder)
+# -------------------------------
+
+try:
+    from naoqi import ALProxy
+    NAOQI_AVAILABLE = True
+except ImportError:
+    NAOQI_AVAILABLE = False
+    print "ERROARE: Nu gasesc SDK-ul nici in folderul parinte!"
 try:
     from naoqi import ALProxy
 
@@ -22,7 +38,6 @@ app = Flask(__name__)
 
 # --- CONFIGURARI ---
 SONAR_OFFSET = 0.06
-# Lista completa a motoarelor pentru citire temperatura
 JOINT_NAMES = [
     "HeadYaw", "HeadPitch",
     "LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll",
@@ -31,8 +46,8 @@ JOINT_NAMES = [
     "RHipYawPitch", "RHipRoll", "RHipPitch", "RKneePitch", "RAnklePitch", "RAnkleRoll"
 ]
 PROTECTION_THRESHOLD = 0.35
+VOLUME_FILE = "last_volume.txt"
 ROBOT_MUSIC_PATH = "/home/nao/song.mp3"
-WALK_CONFIG_HIGH = [["StepHeight", 0.04]]
 
 proxies = {
     "motion": None, "tts": None, "video": None, "memory": None,
@@ -46,25 +61,47 @@ is_connected = False
 NAO_PORT = 9559
 IP_HISTORY_FILE = "robot_history.txt"
 
-sonar_buffer_l = deque(maxlen=5)
-sonar_buffer_r = deque(maxlen=5)
+# === CONTROL SYSTEM ===
+control_lock = threading.Lock()
+last_command_time = 0
+command_timeout = 0.5
+current_move_cmd = {"x": 0.0, "y": 0.0, "t": 0.0}
 
+# Flags
+control_loop_active = False
+control_loop_thread = None
+remote_mode = False
+remote_mode_transition_in_progress = False
+
+# Setari
 current_speed = 0.5
 voice_enabled = False
-remote_mode = False
 obstacle_detected = False
 chat_logs = []
-
-current_move_cmd = {"x": 0.0, "y": 0.0, "t": 0.0}
 active_camera_id = 0
-
-VOCABULARY = ["hello", "stop", "dance"]
 
 
 def add_log(sender, msg):
     t = datetime.datetime.now().strftime("%H:%M:%S")
     chat_logs.append({"id": str(time.time()), "time": t, "sender": sender, "msg": msg})
     if len(chat_logs) > 50: chat_logs.pop(0)
+
+
+def save_volume_to_file(vol):
+    try:
+        with open(VOLUME_FILE, "w") as f:
+            f.write(str(vol))
+    except:
+        pass
+
+
+def load_volume_from_file():
+    try:
+        if os.path.exists(VOLUME_FILE):
+            with open(VOLUME_FILE, "r") as f: return int(f.read().strip())
+    except:
+        pass
+    return None
 
 
 def save_history(ip):
@@ -93,9 +130,13 @@ def load_history():
 
 def connect_robot(ip):
     global proxies, robot_ip, is_connected
-    ip = str(ip).strip()
+    if not NAOQI_AVAILABLE: return False, "NAOQI SDK lipsa."
+    ip = str(ip).strip().replace("http://", "").replace("/", "")
+
     try:
-        # 1. Conectam Proxy-urile esentiale
+        temp_sys = ALProxy("ALSystem", ip, NAO_PORT)
+        name = temp_sys.robotName()
+
         proxies["motion"] = ALProxy("ALMotion", ip, NAO_PORT)
         proxies["posture"] = ALProxy("ALRobotPosture", ip, NAO_PORT)
         proxies["tts"] = ALProxy("ALTextToSpeech", ip, NAO_PORT)
@@ -104,12 +145,12 @@ def connect_robot(ip):
         proxies["behavior"] = ALProxy("ALBehaviorManager", ip, NAO_PORT)
         proxies["leds"] = ALProxy("ALLeds", ip, NAO_PORT)
         proxies["audio"] = ALProxy("ALAudioDevice", ip, NAO_PORT)
-        proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+        proxies["system"] = temp_sys
+
         try:
             proxies["player"] = ALProxy("ALAudioPlayer", ip, NAO_PORT)
         except:
             pass
-
         try:
             proxies["awareness"] = ALProxy("ALBasicAwareness", ip, NAO_PORT)
         except:
@@ -118,74 +159,148 @@ def connect_robot(ip):
             proxies["life"] = ALProxy("ALAutonomousLife", ip, NAO_PORT)
         except:
             pass
-
-        # Configurare senzori (silentioasa)
         try:
             proxies["sonar"] = ALProxy("ALSonar", ip, NAO_PORT)
+            try:
+                proxies["sonar"].unsubscribe("WebSonar")
+            except:
+                pass
             proxies["sonar"].subscribe("WebSonar")
         except:
             pass
 
-        try:
-            ALProxy("ALListeningMovement", ip, NAO_PORT).setEnabled(False)
-        except:
-            pass
-        try:
-            ALProxy("ALBackgroundMovement", ip, NAO_PORT).setEnabled(False)
-        except:
-            pass
-
-        # --- FIXUL ESTE AICI ---
-        # Incercam WakeUp, dar daca esueaza (e.g. supraincalzire), NU OPRIM CONECTAREA
-        # Doar afisam eroarea in consola si continuam, ca sa poti vedea Telemetria
-        try:
-            if proxies["motion"].getStiffnesses("Body")[0] < 0.1:
-                proxies["motion"].wakeUp()
-        except Exception as e:
-            print "WARN: WakeUp a esuat (probabil supraincalzire): " + str(e)
-            # Putem incerca sa il punem in Rest fortat daca WakeUp nu merge, pt siguranta
-            try:
-                proxies["motion"].rest()
-            except:
-                pass
-
-        # Setari Breath
-        try:
-            proxies["motion"].setBreathEnabled("Body", False)
-            proxies["motion"].setBreathEnabled("Head", False)
-        except:
-            pass
+        saved_vol = load_volume_from_file()
+        if saved_vol is not None:
+            proxies["audio"].setOutputVolume(saved_vol)
+        else:
+            curr = proxies["audio"].getOutputVolume()
+            save_volume_to_file(curr)
 
         robot_ip = ip
         is_connected = True
         save_history(ip)
 
-        threading.Thread(target=voice_listen_loop).start()
-        threading.Thread(target=protection_loop).start()
+        t = threading.Thread(target=voice_listen_loop)
+        t.daemon = True
+        t.start()
 
-        return True, "Succes (Verifica Temp daca nu se misca)"
+        return True, "Conectat: " + str(name)
     except Exception as e:
         is_connected = False
         return False, str(e)
 
-def protection_loop():
+
+# === BUCLA DE CONTROL (FIX HEAD LOOK) ===
+def movement_control_loop():
     global obstacle_detected
+    print "=== CONTROL LOOP STARTED ==="
     while True:
-        if is_connected and remote_mode and proxies["memory"] and proxies["motion"]:
+        with control_lock:
+            should_continue = control_loop_active and remote_mode
+        if not should_continue or not is_connected: break
+        try:
+            # 1. Resetare la 0 daca nu mai primim comenzi
+            if time.time() - last_command_time > command_timeout:
+                with control_lock:
+                    current_move_cmd["x"] = 0.0
+                    current_move_cmd["y"] = 0.0
+                    current_move_cmd["t"] = 0.0
+
+            # 2. Sonar
+            obs_now = False
+            if proxies["memory"]:
+                try:
+                    sl = proxies["memory"].getData("Device/SubDeviceList/US/Left/Sensor/Value")
+                    sr = proxies["memory"].getData("Device/SubDeviceList/US/Right/Sensor/Value")
+                    if (sl < PROTECTION_THRESHOLD and sl > 0.01) or (sr < PROTECTION_THRESHOLD and sr > 0.01):
+                        obs_now = True
+                except:
+                    pass
+            obstacle_detected = obs_now
+
+            # 3. Calcul
+            with control_lock:
+                rx, ry, rt = current_move_cmd["x"], current_move_cmd["y"], current_move_cmd["t"]
+                spd = current_speed
+            fx, fy, ft = rx * spd, ry * spd, rt * spd
+            if obs_now and fx > 0: fx = 0.0
+
+            # 4. Miscare
+            proxies["motion"].moveToward(fx, fy, ft)
+
+            # 5. ACTUALIZARE CAP (FARA CONDITIE IF)
+            # Acum se apeleaza mereu. Daca ft=0, capul revine la 0.
+            update_head_orientation(rt)
+
+        except:
+            pass
+        time.sleep(0.1)
+
+    try:
+        proxies["motion"].moveToward(0.0, 0.0, 0.0)
+    except:
+        pass
+    print "=== CONTROL LOOP ENDED ==="
+
+
+def remote_transition_worker(enable):
+    global control_loop_active, control_loop_thread, remote_mode
+    global remote_mode_transition_in_progress
+    if not is_connected or not proxies["motion"]: return
+    if remote_mode_transition_in_progress: return
+    remote_mode_transition_in_progress = True
+    try:
+        if enable:
+            print ">>>>> ACTIVATING REMOTE <<<<<"
+            if proxies["life"]:
+                try:
+                    if proxies["life"].getState() != "disabled":
+                        proxies["life"].setState("disabled")
+                except:
+                    pass
+            if proxies["awareness"]:
+                try:
+                    proxies["awareness"].stopAwareness()
+                except:
+                    pass
+            time.sleep(0.2)
             try:
-                l = proxies["memory"].getData("Device/SubDeviceList/US/Left/Sensor/Value")
-                r = proxies["memory"].getData("Device/SubDeviceList/US/Right/Sensor/Value")
-                if (l > 0.01 and l < PROTECTION_THRESHOLD) or (r > 0.01 and r < PROTECTION_THRESHOLD):
-                    obstacle_detected = True
-                    if current_move_cmd["x"] > 0:
-                        proxies["motion"].moveToward(0.0, current_move_cmd["y"], current_move_cmd["t"])
-                else:
-                    obstacle_detected = False
+                proxies["motion"].wakeUp()
+                proxies["motion"].setSmartStiffnessEnabled(False)
+                proxies["motion"].setStiffnesses("Body", 1.0)
+                proxies["motion"].setStiffnesses("Head", 1.0)
+                proxies["posture"].goToPosture("Stand", 0.5)
             except:
                 pass
+            with control_lock:
+                remote_mode = True
+                control_loop_active = True
+            control_loop_thread = threading.Thread(target=movement_control_loop)
+            control_loop_thread.daemon = True
+            control_loop_thread.start()
         else:
-            obstacle_detected = False
-        time.sleep(0.05)
+            print ">>>>> DEACTIVATING REMOTE <<<<<"
+            with control_lock:
+                control_loop_active = False
+                remote_mode = False
+            time.sleep(0.5)
+            try:
+                proxies["motion"].stopMove()
+                proxies["motion"].setSmartStiffnessEnabled(True)
+            except:
+                pass
+            if proxies["life"]:
+                try:
+                    proxies["life"].setState("interactive")
+                except:
+                    pass
+            if proxies["awareness"]:
+                try:
+                    proxies["awareness"].startAwareness()
+                except:
+                    pass
+    finally:
+        remote_mode_transition_in_progress = False
 
 
 def voice_listen_loop():
@@ -210,44 +325,40 @@ def process_voice_command(w):
     elif "stand" in w:
         perform_action('stand')
     elif "stop" in w:
-        if proxies["motion"]: proxies["motion"].stopMove()
+        proxies["motion"].stopMove()
 
 
+# === DANS & MUZICA ===
 def run_dance_routine():
-    if not proxies["player"] or not proxies["behavior"]: return
-    rasta_task_id = None
+    if not proxies["motion"] or not proxies["behavior"]: return
     try:
         proxies["motion"].stopMove()
         proxies["posture"].goToPosture("Stand", 0.7)
-        proxies["player"].setMasterVolume(0.8)
-        proxies["player"].post.playFile(ROBOT_MUSIC_PATH)
-        if proxies["leds"]: rasta_task_id = proxies["leds"].post.rasta(60.0)
-
+        if proxies["player"]:
+            try:
+                proxies["audio"].setOutputVolume(80)
+                proxies["player"].post.playFile(ROBOT_MUSIC_PATH)
+            except:
+                pass
         moves = ["animations/Stand/Gestures/Wings_1", "animations/Stand/Emotions/Positive/Happy_4",
                  "animations/Stand/Gestures/Hey_1", "animations/Stand/Gestures/BowShort_1"]
         for move in moves:
             try:
+                if not is_connected: break
                 proxies["behavior"].runBehavior(move)
-                time.sleep(0.2)
+                time.sleep(0.5)
             except:
                 pass
-
-        if proxies["player"]: proxies["player"].stopAll()
-        if proxies["leds"] and rasta_task_id is not None:
+        if proxies["player"]:
             try:
-                proxies["leds"].stop(rasta_task_id)
+                proxies["player"].stopAll()
             except:
                 pass
-            proxies["leds"].off("AllLeds")
-            time.sleep(0.1)
-            proxies["leds"].fadeRGB("FaceLeds", 0xFFFFFF, 0.5)
-            proxies["leds"].fadeRGB("ChestLeds", 0x0000FF, 0.5)
-
+        saved_vol = load_volume_from_file()
+        if saved_vol: proxies["audio"].setOutputVolume(saved_vol)
         proxies["posture"].goToPosture("Stand", 0.5)
-        add_log("NAO", "Show incheiat.")
-    except Exception as e:
-        if proxies["player"]: proxies["player"].stopAll()
-        if proxies["leds"]: proxies["leds"].off("AllLeds"); proxies["leds"].fadeRGB("FaceLeds", 0xFFFFFF, 0.5)
+    except:
+        pass
 
 
 def perform_action(act):
@@ -258,6 +369,7 @@ def perform_action(act):
             proxies["posture"].goToPosture("Sit", 0.5)
             proxies["motion"].rest()
         elif act == 'wave':
+            if proxies["tts"]: proxies["tts"].say("Salut!")
             proxies["behavior"].startBehavior("animations/Stand/Gestures/Hey_1")
         elif act == 'shutdown':
             proxies["system"].shutdown()
@@ -266,26 +378,29 @@ def perform_action(act):
             proxies["tts"].say("Salut. Eu sunt Nao.")
             proxies["behavior"].startBehavior("animations/Stand/Gestures/Explain_1")
         elif act == 'dance_show':
-            threading.Thread(target=run_dance_routine).start()
+            run_dance_routine()
     except:
         pass
 
 
-def update_head_orientation(turn_speed, move_x):
+# === FIX ORIENTARE CAP ===
+def update_head_orientation(turn_speed):
     if not proxies["motion"]: return
-    target_pitch = 0.1
-    target_yaw = 0.0
-    if turn_speed > 0.1:
-        target_yaw = 0.5
-    elif turn_speed < -0.1:
-        target_yaw = -0.5
+
+    # Logica simpla:
+    # Stanga (>0.1) -> +0.5 rad (Stanga)
+    # Dreapta (<-0.1) -> -0.5 rad (Dreapta)
+    # Centru -> 0.0 rad
+    target = 0.5 if turn_speed > 0.1 else (-0.5 if turn_speed < -0.1 else 0.0)
+
     try:
-        proxies["motion"].setAngles(["HeadYaw", "HeadPitch"], [target_yaw, target_pitch], 0.2)
+        # Am marit viteza la 0.3 pentru reactie rapida
+        proxies["motion"].setAngles(["HeadYaw"], [target], 0.3)
     except:
         pass
 
 
-# --- RUTE API ---
+# === API ===
 @app.route('/')
 def index(): return render_template('index.html')
 
@@ -296,300 +411,119 @@ def api_history(): return jsonify(load_history())
 
 @app.route('/api/connect', methods=['POST'])
 def api_connect():
-    ip = request.form.get('ip')
-    s, m = connect_robot(ip)
+    s, m = connect_robot(request.form.get('ip'))
     return jsonify({'status': 'ok' if s else 'error', 'msg': m})
 
 
-# --- DISCONNECT CU RESTAURARE STARE ---
 @app.route('/api/disconnect', methods=['POST'])
 def api_disconnect():
-    global is_connected, remote_mode, proxies
-
-    # Daca era conectat, incercam sa il aducem la starea initiala (Autonomous Life ON)
-    if is_connected:
-        try:
-            # 1. Resetam capul
-            if proxies["motion"]:
-                proxies["motion"].setAngles(["HeadYaw", "HeadPitch"], [0.0, 0.0], 0.2)
-                # Repornim respiratia
-                proxies["motion"].setBreathEnabled("Body", True)
-                proxies["motion"].setBreathEnabled("Head", True)
-
-            # 2. Repornim reflexele (Awareness & Listening)
-            if proxies["awareness"]:
-                proxies["awareness"].startAwareness()
-
-            try:
-                ALProxy("ALListeningMovement", robot_ip, NAO_PORT).setEnabled(True)
-            except:
-                pass
-
-            try:
-                ALProxy("ALBackgroundMovement", robot_ip, NAO_PORT).setEnabled(True)
-            except:
-                pass
-
-            # 3. Repornim Autonomous Life (Daca era disabled)
-            if proxies["life"]:
-                proxies["life"].setState("interactive")
-
-            # 4. Curatam subscriptia la sonar
-            proxies["sonar"].unsubscribe("WebSonar")
-        except:
-            pass
-
-    # Reseteaza variabilele interne
+    global is_connected
+    if remote_mode: remote_transition_worker(False)
     is_connected = False
-    remote_mode = False
-
-    # Goleste proxy-urile
-    for k in proxies: proxies[k] = None
-
     return jsonify({'status': 'ok'})
 
 
 @app.route('/api/update')
 def api_update():
-    bat = 0
-    charging = False
-    if is_connected and proxies["memory"]:
-        try:
-            v = proxies["memory"].getData("Device/SubDeviceList/Battery/Charge/Sensor/Value")
-            bat = int(v * 100) if v <= 1.0 else int(v)
-            curr = proxies["memory"].getData("Device/SubDeviceList/Battery/Current/Sensor/Value")
-            charging = (curr > 0.0)
-        except:
-            pass
-    cam_name = "SUS" if active_camera_id == 0 else "JOS"
-    return jsonify({'battery': bat, 'charging': charging, 'logs': chat_logs,
-                    'voice_active': voice_enabled, 'connected': is_connected,
-                    'active_cam': cam_name, 'obs': obstacle_detected, 'remote': remote_mode})
+    bat, chg = 0, False
+    vol = 0
+    if is_connected:
+        if proxies["memory"]:
+            try:
+                v = proxies["memory"].getData("Device/SubDeviceList/Battery/Charge/Sensor/Value")
+                bat = int(v * 100) if v <= 1.0 else int(v)
+                chg = proxies["memory"].getData("Device/SubDeviceList/Battery/Current/Sensor/Value") > 0
+            except:
+                pass
+        if proxies["audio"]:
+            try:
+                vol = proxies["audio"].getOutputVolume()
+            except:
+                pass
+    return jsonify({
+        'battery': bat, 'charging': chg, 'logs': chat_logs, 'voice_active': voice_enabled,
+        'connected': is_connected, 'active_cam': "CAM", 'obs': obstacle_detected,
+        'remote': remote_mode, 'volume': vol
+    })
 
 
-@app.route('/api/telemetry')
 @app.route('/api/telemetry')
 def api_telemetry():
-    # Structura de date extinsa pentru noua interfata
-    data = {
-        'sonar_left': 0, 'sonar_right': 0, 'current': 0,
-        'joints': {},  # Aici vom pune temperaturile pe motoare
-        'warnings': []  # Lista de erori text
-    }
-
-    if is_connected and proxies["memory"]:
-        m = proxies["memory"]
-
-        # 1. SONAR & CONSUM CURENT (Standard)
+    data = {'sonar_left': 0, 'sonar_right': 0, 'current': 0, 'joints': {}, 'warnings': []}
+    if not is_connected or not proxies["memory"]: return jsonify(data)
+    m = proxies["memory"]
+    try:
+        sl = m.getData("Device/SubDeviceList/US/Left/Sensor/Value")
+        sr = m.getData("Device/SubDeviceList/US/Right/Sensor/Value")
+        data['sonar_left'] = round(max(0.0, sl - SONAR_OFFSET), 2)
+        data['sonar_right'] = round(max(0.0, sr - SONAR_OFFSET), 2)
+        data['current'] = round(m.getData("Device/SubDeviceList/Battery/Current/Sensor/Value"), 2)
+        bat = m.getData("Device/SubDeviceList/Battery/Charge/Sensor/Value")
+        if bat < 0.15: data['warnings'].append("CRITIC: Baterie <15%")
+        cpu_temp = m.getData("Device/SubDeviceList/Head/Temperature/Sensor/Value")
+        if cpu_temp > 75: data['warnings'].append("HEAT: CPU " + str(cpu_temp) + "C")
+    except:
+        pass
+    for joint in JOINT_NAMES:
         try:
-            sl = m.getData("Device/SubDeviceList/US/Left/Sensor/Value")
-            sr = m.getData("Device/SubDeviceList/US/Right/Sensor/Value")
-            # Aplicam calibrarea sonarului
-            data['sonar_left'] = round(max(0.0, sl - SONAR_OFFSET), 2)
-            data['sonar_right'] = round(max(0.0, sr - SONAR_OFFSET), 2)
-
-            data['current'] = round(m.getData("Device/SubDeviceList/Battery/Current/Sensor/Value"), 2)
+            val = m.getData("Device/SubDeviceList/" + joint + "/Temperature/Sensor/Value")
+            temp = int(val) if val is not None else 0
+            data['joints'][joint] = temp
+            if temp > 75: data['warnings'].append("HEAT: " + joint + " " + str(temp) + "C")
         except:
-            pass
-
-        # 2. VERIFICARI CRITICE (Baterie & CPU)
-        try:
-            bat = m.getData("Device/SubDeviceList/Battery/Charge/Sensor/Value")
-            if bat < 0.15:
-                data['warnings'].append("CRITIC: Baterie scazuta (<15%)")
-            elif bat < 0.30:
-                data['warnings'].append("WARN: Baterie < 30%")
-
-            cpu_temp = m.getData("Device/SubDeviceList/Head/Temperature/Sensor/Value")
-            # Salvam temp CPU in lista de joints ca 'Head' generic daca vrei, sau separat
-            if cpu_temp > 75:
-                data['warnings'].append("HEAT: CPU supraincalzit (" + str(cpu_temp) + "C)")
-        except:
-            pass
-
-        # 3. CITIRE TEMPERATURI MOTOARE (Iteram prin lista globala)
-        for joint in JOINT_NAMES:
-            try:
-                # Cheia standard in ALMemory: Device/SubDeviceList/{JointName}/Temperature/Sensor/Value
-                key = "Device/SubDeviceList/" + joint + "/Temperature/Sensor/Value"
-                temp = int(m.getData(key))
-                data['joints'][joint] = temp
-
-                # Generam warning daca un motor arde (peste 70 grade)
-                if temp > 70:
-                    data['warnings'].append("HEAT: " + joint + " (" + str(temp) + "C)")
-            except:
-                data['joints'][joint] = 0
-
+            data['joints'][joint] = 0
     return jsonify(data)
 
 
 @app.route('/api/move_vector', methods=['POST'])
-@app.route('/api/move_vector', methods=['POST'])
-@app.route('/api/move_vector', methods=['POST'])
-@app.route('/api/move_vector', methods=['POST'])
 def api_move_vector():
-    global current_move_cmd
-    if not proxies["motion"]: return jsonify({'status': 'error'})
-    try:
-        raw_x = float(request.form.get('x'))
-        raw_y = float(request.form.get('y'))
-        raw_t = float(request.form.get('t'))
-
-        # Citim daca tasta SPACE este apasata (vine din Javascript)
-        is_high_step = (request.form.get('high_step') == 'true')
-
-        current_move_cmd = {"x": raw_x, "y": raw_y, "t": raw_t}
-
-        if remote_mode and obstacle_detected and raw_x > 0:
-            final_x = 0.0
-        else:
-            final_x = raw_x
-
-        if remote_mode:
-            update_head_orientation(raw_t, raw_x)
-
-            # Daca SPACE e apasat, ridica picioarele (High Step)
-            if is_high_step:
-                proxies["motion"].moveToward(final_x, raw_y, raw_t, WALK_CONFIG_HIGH)
-            else:
-                proxies["motion"].moveToward(final_x, raw_y, raw_t)
-        else:
-            proxies["motion"].moveToward(final_x, raw_y, raw_t)
-
-        return jsonify({'status': 'ok'})
-    except:
-        return jsonify({'status': 'err'})
-
-
-@app.route('/api/action', methods=['POST'])
-def api_action():
-    act = request.form.get('act')
-    add_log("TU", "Comanda: " + act)
-    threading.Thread(target=lambda: perform_action(act)).start()
-    return jsonify({'status': 'ok'})
-
-
-@app.route('/api/say', methods=['POST'])
-def api_say():
-    txt = request.form.get('text')
-    if proxies["tts"]:
-        add_log("TU", "Zic: " + txt)
-        proxies["tts"].say(str(txt.encode('utf-8')))
-    return jsonify({'status': 'ok'})
-
-
-@app.route('/api/toggle_voice', methods=['POST'])
-def api_toggle_voice():
-    global voice_enabled
-    voice_enabled = (request.form.get('state') == 'true')
+    global last_command_time
+    if not remote_mode: return jsonify({'status': 'err'})
+    with control_lock:
+        current_move_cmd["x"] = float(request.form.get('x', 0))
+        current_move_cmd["y"] = float(request.form.get('y', 0))
+        current_move_cmd["t"] = float(request.form.get('t', 0))
+    last_command_time = time.time()
     return jsonify({'status': 'ok'})
 
 
 @app.route('/api/toggle_protection', methods=['POST'])
 def api_toggle_protection():
-    global remote_mode
-    target_state = (request.form.get('state') == 'true')
-    remote_mode = target_state
-    threading.Thread(target=remote_transition_worker, args=(remote_mode,)).start()
+    st = (request.form.get('state') == 'true')
+    threading.Thread(target=remote_transition_worker, args=(st,)).start()
     return jsonify({'status': 'ok'})
-
-
-# --- LOGICA NOUA DE TRANZITIE (Fara asezare) ---
-def remote_transition_worker(enable):
-    if not is_connected or not proxies["motion"]: return
-
-    if enable:
-        # === ACTIVARE REMOTE ===
-        # Oprim reflexele, dar NU Oprim Life complet (ca sa nu cada)
-        if proxies["awareness"]:
-            try:
-                proxies["awareness"].stopAwareness()
-            except:
-                pass
-        try:
-            ALProxy("ALListeningMovement", robot_ip, NAO_PORT).setEnabled(False)
-        except:
-            pass
-        try:
-            ALProxy("ALBackgroundMovement", robot_ip, NAO_PORT).setEnabled(False)
-        except:
-            pass
-
-        try:
-            proxies["motion"].setBreathEnabled("Body", False)
-            proxies["motion"].setBreathEnabled("Head", False)
-        except:
-            pass
-
-        try:
-            proxies["motion"].wakeUp()
-        except:
-            pass
-
-        try:
-            proxies["motion"].setStiffnesses("Head", 1.0)
-        except:
-            pass
-        try:
-            proxies["motion"].setAngles(["HeadYaw", "HeadPitch"], [0.0, 0.1], 0.2)
-        except:
-            pass
-
-    else:
-        # === DEZACTIVARE REMOTE (Revenire) ===
-        try:
-            proxies["motion"].setAngles(["HeadYaw", "HeadPitch"], [0.0, 0.0], 0.2)
-        except:
-            pass
-
-        if proxies["awareness"]:
-            try:
-                proxies["awareness"].startAwareness()
-            except:
-                pass
-        try:
-            ALProxy("ALListeningMovement", robot_ip, NAO_PORT).setEnabled(True)
-        except:
-            pass
-        try:
-            ALProxy("ALBackgroundMovement", robot_ip, NAO_PORT).setEnabled(True)
-        except:
-            pass
-
-        try:
-            proxies["motion"].setBreathEnabled("Body", True)
-        except:
-            pass
 
 
 @app.route('/api/settings', methods=['POST'])
 def api_settings():
     global current_speed
     t = request.form.get('type')
-    v = int(request.form.get('val'))
+    try:
+        v = int(request.form.get('val'))
+    except:
+        v = 0
     if t == 'speed':
-        current_speed = float(v) / 100.0
-    elif t == 'vol' and proxies["audio"]:
-        proxies["audio"].setOutputVolume(v)
+        with control_lock:
+            current_speed = float(v) / 100.0
+    elif t == 'vol':
+        if proxies["audio"]:
+            try:
+                proxies["audio"].setOutputVolume(v)
+                save_volume_to_file(v)
+            except:
+                pass
     return jsonify({'status': 'ok'})
 
 
-@app.route('/api/behaviors')
-def api_behaviors():
-    if not proxies["behavior"]: return jsonify([])
-    try:
-        all_b = proxies["behavior"].getInstalledBehaviors()
-        clean = [b for b in all_b if "boot" not in b]
-        return jsonify(clean)
-    except:
-        return jsonify([])
+@app.route('/api/action', methods=['POST'])
+def api_action():
+    threading.Thread(target=perform_action, args=(request.form.get('act'),)).start()
+    return jsonify({'status': 'ok'})
 
 
-@app.route('/api/run_behavior', methods=['POST'])
-def api_run_behavior():
-    b = request.form.get('name')
-    threading.Thread(target=lambda: proxies["behavior"].startBehavior(b)).start()
+@app.route('/api/say', methods=['POST'])
+def api_say():
+    if proxies["tts"]: proxies["tts"].say(str(request.form.get('text').encode('utf-8')))
     return jsonify({'status': 'ok'})
 
 
@@ -604,14 +538,11 @@ def gen_frames():
     if not is_connected or not proxies["video"]: return
     name = "web_stream_" + str(random.randint(1, 9999))
     curr = active_camera_id
-
-    # Pastram Rezolutia 2 (VGA - 640x480) pentru claritate
-    # Cerem 30 FPS
     try:
-        handle = proxies["video"].subscribeCamera(name, curr, 1, 11, 30)
+        handle = proxies["video"].subscribeCamera(name, curr, 1, 11, 15)
     except:
         try:
-            handle = proxies["video"].subscribe(name, 1, 11, 30)
+            handle = proxies["video"].subscribe(name, 1, 11, 15)
         except:
             return
     try:
@@ -620,30 +551,23 @@ def gen_frames():
                 proxies["video"].unsubscribe(handle)
                 curr = active_camera_id
                 try:
-                    handle = proxies["video"].subscribeCamera(name, curr, 1, 11, 30)
+                    handle = proxies["video"].subscribeCamera(name, curr, 1, 11, 15)
                 except:
-                    handle = proxies["video"].subscribe(name, 1, 11, 30)
-
+                    handle = proxies["video"].subscribe(name, 1, 11, 15)
             img = proxies["video"].getImageRemote(handle)
             if not img:
-                # Sleep extrem de mic pentru a nu bloca procesorul, dar a lasa loc la retea
-                time.sleep(0.001)
+                time.sleep(0.01)
                 continue
-
             try:
                 from PIL import Image
                 import io
                 pil = Image.frombytes("RGB", (img[0], img[1]), img[6])
                 buf = io.BytesIO()
-
-                # --- TRUCUL DE VITEZA ---
-                # quality=20 scade drastic marimea fisierului (kb), deci ajunge instant la browser
-                # Rezolutia ramane 640x480
                 pil.save(buf, format='JPEG', quality=20)
-
                 yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buf.getvalue() + b'\r\n')
             except:
                 pass
+            time.sleep(0.05)
     except:
         pass
     finally:

@@ -3,274 +3,338 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NAO Cockpit V11 (Final)</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;600;800&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <title>NAO Control Panel v46</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --bg: #f8fafc; --sidebar: #ffffff; --primary: #0ea5e9; --text: #0f172a; --danger: #ef4444; --success: #10b981; --warning: #f59e0b; }
-        body { margin:0; font-family:'Inter',sans-serif; background:var(--bg); display:flex; height:100vh; color:var(--text); overflow:hidden; }
+        :root {
+            /* PALETA PROFESIONALA DARK MODE v46 */
+            --bg: #0f1214;
+            --sidebar: #1a1d21;
+            --card: #22252a;
+            --border: #343a40;
+            --primary: #0ea5e9;
+            --primary-dark: #0284c7;
 
-        /* SIDEBAR */
-        .sidebar { width:260px; background:var(--sidebar); padding:25px; display:flex; flex-direction:column; border-right:1px solid #e2e8f0; }
-        .logo { font-size:1.5rem; font-weight:800; color:var(--primary); margin-bottom:40px; }
-        .nav-item { padding:15px; border-radius:12px; cursor:pointer; font-weight:600; color:#64748b; display:flex; gap:10px; margin-bottom:5px; transition:0.2s; }
-        .nav-item:hover { background:#f1f5f9; color:var(--primary); }
-        .nav-item.active { background:#e0f2fe; color:var(--primary); }
-        .status-box { margin-top:auto; padding:15px; background:#f1f5f9; border-radius:12px; }
-        .disconnect-btn { margin-top:10px; width:100%; background:#fee2e2; color:var(--danger); padding:10px; border:none; border-radius:8px; font-weight:bold; cursor:pointer; }
+            /* Culoare NOUA pentru Ghidaj (Car Style) */
+            --guide: #ffaa00; /* Galben-Portocaliu intens */
 
-        .main { flex:1; padding:30px; display:none; overflow-y:auto; }
-        .main.active { display:grid; grid-template-columns: 1fr 350px; gap:30px; }
-        .full-col { grid-template-columns: 1fr; }
-        .card { background:white; border-radius:20px; padding:25px; box-shadow:0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom:20px; position:relative; }
-        h2 { margin:0 0 20px 0; font-size:1rem; color:#64748b; text-transform:uppercase; }
+            --text-main: #f8f9fa;
+            --text-muted: #adb5bd;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --font-stack: 'Inter', sans-serif;
+        }
 
-        /* --- DIAGNOSTICS VIZUAL (POZA REALA) --- */
-        .diag-container {
+        * { box-sizing: border-box; }
+        body { margin:0; font-family: var(--font-stack); background:var(--bg); color:var(--text-main); height:100vh; display:flex; overflow:hidden; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: #495057; border-radius: 3px; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background: var(--sidebar); border-right: 1px solid var(--border);
+            padding: 20px 15px; display: flex; flex-direction: column; gap: 5px; z-index: 20;
+        }
+        .logo {
+            font-size: 1.3rem; font-weight: 800; color: white; letter-spacing: 1px;
+            margin-bottom: 30px; padding-left: 10px; display: flex; align-items: center;
+        }
+        .logo span { color: var(--primary); margin-left: 5px; }
+        .nav-item {
+            padding: 12px 15px; border-radius: 6px; cursor: pointer; color: var(--text-muted);
+            font-weight: 500; display: flex; align-items: center; gap: 12px; font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: white; }
+        .nav-item.active { background: rgba(14, 165, 233, 0.15); color: var(--primary); border-left: 3px solid var(--primary); }
+
+        .status-box { margin-top: auto; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px; border: 1px solid var(--border); }
+        .bat-track { height: 4px; background: #343a40; border-radius: 2px; overflow: hidden; margin: 10px 0; }
+        .bat-fill { height: 100%; background: var(--success); width: 0%; transition: width 0.5s; }
+        .disconnect-btn { width: 100%; margin-top: 10px; padding: 8px; border: 1px solid var(--danger); background: transparent; color: var(--danger); border-radius: 4px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.8rem; }
+        .disconnect-btn:hover { background: var(--danger); color: white; }
+
+        /* --- MAIN AREA --- */
+        .main { flex: 1; padding: 25px; display: none; overflow-y: auto; background: var(--bg); }
+        .main.active { display: grid; grid-template-columns: 1fr 360px; gap: 25px; animation: fadeIn 0.2s ease-out; }
+        .full-col { grid-template-columns: 1fr !important; max-width: 1000px; margin: 0 auto; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); position: relative; margin-bottom: 20px; }
+        h2 { margin: 0 0 15px 0; color: var(--text-main); font-weight: 600; font-size: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* --- CAMERA HUD (MODIFICAT PT VIZIBILITATE) --- */
+        .cam-container {
+            position: relative; background: #000; border-radius: 8px; overflow: hidden;
+            aspect-ratio: 4/3; border: 1px solid var(--border);
+            perspective: 800px;
+        }
+        .overlay { font-size: 0.75rem; font-weight: 600; background: rgba(220, 38, 38, 0.8); padding: 4px 8px; border-radius: 4px; }
+
+        /* === TRAIECTORIE PORTOCALIE V46 === */
+        .trajectory-view {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            perspective: 600px; overflow: hidden; pointer-events: none;
+        }
+
+        .trajectory-plane {
+            position: absolute; bottom: -50px; left: 50%;
+            width: 100%; height: 100%;
+            transform: translateX(-50%) rotateX(65deg);
+            transform-origin: bottom center;
+            display: flex; justify-content: center;
+        }
+
+        .track-path {
             position: relative;
-            width: 100%;
-            max-width: 350px;
-            margin: 0 auto;
+            /* LATIME MARITA */
+            width: 360px;
+            height: 150%;
+
+            /* CULOARE NOUA: ORANGE/AMBER */
+            border-left: 8px solid rgba(255, 170, 0, 0.85);
+            border-right: 8px solid rgba(255, 170, 0, 0.85);
+
+            /* FILL SUBTIL GALBUI */
+            background: linear-gradient(to top, rgba(255, 170, 0, 0.15) 0%, transparent 70%);
+
+            /* GLOW PUTERNIC */
+            box-shadow: 0 0 25px rgba(255, 170, 0, 0.4);
+
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform-origin: bottom center;
+            border-radius: 0px;
         }
 
-        .diag-img {
-            width: 100%;
-            display: block;
-            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+        /* Liniile orizontale de distanta */
+        .track-path::after {
+            content: ''; position: absolute; top: 20%; left: 0; width: 100%; height: 2px;
+            background: rgba(255, 170, 0, 0.5); /* Portocaliu */
         }
-
-        /* Temperature Badges */
-        .temp-badge {
-            position: absolute; padding: 4px 8px; border-radius: 6px;
-            font-size: 0.85rem; font-weight: bold; color: white; background: #10b981;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.2); cursor:help;
-            transition: transform 0.2s;
-            z-index: 10;
-            border: 1px solid white;
+        .track-path::before {
+            content: ''; position: absolute; top: 50%; left: 0; width: 100%; height: 2px;
+            background: rgba(255, 170, 0, 0.5); /* Portocaliu */
         }
-        .temp-badge:hover { transform: scale(1.2); z-index: 20; }
+        /* ================================ */
 
-        /* --- POZITIONARE (Robotul se uita la noi, deci Stanga imaginii e Dreapta lui) --- */
-        #t_Head { top: 5%; left: 50%; transform: translateX(-50%); }
+        .orientation-widget { position:absolute; top:20px; right:20px; width:40px; height:40px; background:rgba(0,0,0,0.5); border-radius:50%; display:flex; justify-content:center; align-items:center; z-index:3; border: 1px solid rgba(255,255,255,0.2); }
+        .robot-body { width:6px; height:14px; background: #888; border-radius:2px; position:absolute; }
+        .robot-head { width:0; height:0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 10px solid var(--guide); position:absolute; transform-origin: center 12px; transition: transform 0.2s; top: 7px; }
 
-        /* ROBOT DREAPTA (Stanga imaginii) */
-        #t_RShoulder { top: 23%; left: 12%; }
-        #t_RElbow    { top: 40%; left: 2%; }
-        #t_RHip      { top: 50%; left: 28%; }
-        #t_RKnee     { top: 72%; left: 28%; }
-        #t_RAnkle    { top: 92%; left: 22%; }
-
-        /* ROBOT STANGA (Dreapta imaginii) */
-        #t_LShoulder { top: 23%; right: 12%; }
-        #t_LElbow    { top: 40%; right: 2%; }
-        #t_LHip      { top: 50%; right: 28%; }
-        #t_LKnee     { top: 72%; right: 28%; }
-        #t_LAnkle    { top: 92%; right: 22%; }
-
-        .warn-box { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; padding: 15px; border-radius: 12px; margin-bottom: 20px; font-size: 0.95rem; display: none; box-shadow: 0 4px 6px rgba(220, 38, 38, 0.1); }
-
-        /* HUD & CAMERA CSS */
-        .cam-container { position:relative; background:black; border-radius:16px; overflow:hidden; aspect-ratio: 4/3; display:flex; justify-content:center; align-items:center; box-shadow: 0 10px 20px rgba(0,0,0,0.2); perspective: 800px; }
-        .cam-img { width:100%; height:100%; object-fit:contain; filter: contrast(1.1) saturate(1.2); }
-        .trajectory-box { position:absolute; bottom: -40px; left:50%; transform:translateX(-50%) rotateX(60deg); width:300px; height:400px; pointer-events:none; display:flex; justify-content:space-between; opacity:0.3; transition: opacity 0.3s; z-index: 2; }
-        .t-line { width:10px; height:100%; background:linear-gradient(to top, #0ea5e9 20%, transparent 90%); transition: transform 0.2s ease-out; border-radius:5px; box-shadow: 0 0 15px #0ea5e9; }
-        .turning-left .t-line-l { transform: rotate(-25deg) translateX(30px); height: 90%; } .turning-left .t-line-r { transform: rotate(-25deg) translateX(30px); }
-        .turning-right .t-line-l { transform: rotate(25deg) translateX(-30px); } .turning-right .t-line-r { transform: rotate(25deg) translateX(-30px); height: 90%; }
-        .orientation-widget { position:absolute; top:15px; right:60px; width:50px; height:50px; background:rgba(0,0,0,0.5); border-radius:50%; border:1px solid rgba(255,255,255,0.3); display:flex; justify-content:center; align-items:center; pointer-events:none; z-index:3; }
-        .robot-body { width:8px; height:16px; background:#94a3b8; border-radius:2px; position:absolute; }
-        .robot-head { width:0; height:0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--primary); position:absolute; transform-origin: center 13px; transition: transform 0.2s; top: 8px; }
-        .crosshair { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:20px; height:20px; pointer-events:none; opacity:0.5; z-index:3; }
-        .crosshair::before, .crosshair::after { content:''; position:absolute; background:rgba(255,255,255,0.8); }
-        .crosshair::before { width:2px; height:100%; left:50%; transform:translateX(-50%); }
-        .crosshair::after { width:100%; height:2px; top:50%; transform:translateY(-50%); }
-        .hud-overlay { position:absolute; bottom:0; left:0; width:100%; height:30%; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); display:flex; justify-content:space-between; align-items:flex-end; padding: 15px; box-sizing:border-box; pointer-events:none; z-index:3; }
+        .hud-overlay { position:absolute; bottom:0; left:0; width:100%; height:30%; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); display:flex; justify-content:space-between; align-items:flex-end; padding: 20px; box-sizing:border-box; pointer-events:none; z-index:3; }
         .park-zone { display:flex; gap:4px; align-items:flex-end; }
-        .park-bar { width:20px; background:rgba(255,255,255,0.2); border-radius:3px; border:1px solid rgba(255,255,255,0.3); transition:0.2s; }
-        .park-bar:nth-child(1) { height: 15px; } .park-bar:nth-child(2) { height: 30px; } .park-bar:nth-child(3) { height: 45px; } .park-bar:nth-child(4) { height: 65px; }
-        .active-g { background: var(--success); box-shadow: 0 0 10px var(--success); opacity:1; }
-        .active-y { background: var(--warning); box-shadow: 0 0 10px var(--warning); opacity:1; }
-        .active-r { background: var(--danger);  box-shadow: 0 0 15px var(--danger);  opacity:1; animation: blink 0.3s infinite; }
+        .park-bar { width:16px; background:rgba(255,255,255,0.15); border-radius:2px; transition:0.2s; }
+        .park-bar:nth-child(1) { height: 12px; } .park-bar:nth-child(2) { height: 24px; } .park-bar:nth-child(3) { height: 36px; } .park-bar:nth-child(4) { height: 50px; }
+        .active-g { background: var(--success); opacity: 1; box-shadow: 0 0 5px var(--success); }
+        .active-y { background: var(--warning); opacity: 1; }
+        .active-r { background: var(--danger); opacity: 1; animation: blink 0.3s infinite; }
         @keyframes blink { 50% { opacity: 0.5; } }
-        .dist-text { color: white; font-family: 'Rajdhani', monospace; font-weight:bold; font-size: 1.2rem; background: rgba(0,0,0,0.6); padding: 2px 8px; border-radius: 6px; margin-bottom: 5px; text-align:center;}
-        .switch-cam-btn { position: absolute; top: 15px; right: 15px; background: rgba(255,255,255,0.2); backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.5); border-radius: 50%; width: 40px; height: 40px; cursor: pointer; pointer-events:auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem; transition: 0.2s; z-index:4; }
-        .switch-cam-btn:hover { background: rgba(255,255,255,0.4); transform: rotate(180deg); }
 
-        /* CONTROLS */
-        .d-pad { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:20px; }
-        .d-pad button { padding:20px 0; font-size:1.5rem; background:#f1f5f9; border:none; border-radius:12px; color:var(--text); transition:0.1s; }
-        .d-pad button.pressed { background:var(--primary); color:white; transform:scale(0.95); }
-        button { cursor:pointer; transition:0.2s; border:none; }
-        .btn-act { width:100%; padding:15px; border-radius:12px; background:var(--primary); color:white; font-weight:600; margin-bottom:10px; }
-        .btn-act.sec { background:#f1f5f9; color:var(--text); }
-        .btn-act.danger { background:var(--danger); }
-        .btn-remote-off { background:#f1f5f9; color:#1e293b; border:1px solid #cbd5e1; }
-        .btn-remote-on { background:#d1fae5 !important; color:#065f46 !important; border:1px solid #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
-        input[type="text"] { width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:10px; box-sizing:border-box; margin-bottom:10px; }
-        .chat-log { height:300px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:12px; padding:15px; display:flex; flex-direction:column; gap:8px; }
-        .msg { padding:8px 12px; border-radius:10px; font-size:0.9rem; max-width:80%; }
-        .msg.TU { align-self:flex-end; background:#e0f2fe; color:var(--primary); }
-        .msg.NAO { align-self:flex-start; background:#f1f5f9; }
-        .msg.VOCE { align-self:flex-end; background:#ecfdf5; color:var(--success); border:1px solid #6ee7b7; }
-        .tele-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
-        .tele-box { background: #f8fafc; padding: 20px; border-radius: 16px; text-align: center; border: 1px solid #e2e8f0; }
-        .tele-val { font-size: 1.8rem; font-weight: 800; color: var(--primary); margin:10px 0; }
-        .tele-lbl { font-size: 0.9rem; color: var(--gray); font-weight:600; }
-        .beh-list { max-height:300px; overflow-y:auto; }
-        .beh-item { padding:10px; border-bottom:1px solid #f1f5f9; cursor:pointer; display:flex; justify-content:space-between; }
-        .login-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.95); display:flex; align-items:center; justify-content:center; z-index:100; }
-        .login-card { background:white; padding:40px; border-radius:24px; box-shadow:0 20px 50px rgba(0,0,0,0.1); width:320px; text-align:center; }
-        .hist-item { padding:8px; background:#f8fafc; margin:5px 0; border-radius:8px; cursor:pointer; text-align:left; font-size:0.9rem; }
+        .dist-text { color: white; font-weight:700; font-size: 1.2rem; margin-bottom: 5px; text-align:center; text-shadow: 0 1px 3px black;}
+        .switch-cam-btn { position: absolute; top: 20px; right: 70px; background: rgba(0,0,0,0.5); border-radius: 50%; width: 30px; height: 30px; cursor: pointer; pointer-events:auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 1rem; transition: 0.2s; z-index:4; border: 1px solid rgba(255,255,255,0.2); }
+        .switch-cam-btn:hover { background: var(--primary); border-color: var(--primary); }
+
+        /* --- CONTROLS --- */
+        .d-pad { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; max-width: 200px; margin: 0 auto; }
+        .d-pad button {
+            aspect-ratio: 1/1; border-radius: 6px; background: #2c3036;
+            border: 1px solid #3a4047; color: var(--text-main); font-size: 1.1rem;
+            font-weight: 700; box-shadow: 0 2px 0 #1a1d21; transition: 0.1s;
+        }
+        .d-pad button:hover { background: #343a40; border-color: #495057; }
+        .d-pad button.pressed { transform: translateY(2px); box-shadow: none; background: var(--primary); color: white; border-color: var(--primary-dark); }
+
+        label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; background: #343a40; border-radius: 2px; outline: none; margin: 15px 0 25px 0; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 2px solid var(--card); transition: 0.2s; box-shadow: 0 0 5px rgba(0,0,0,0.3); }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); }
+
+        .btn-act { width: 100%; padding: 12px; border-radius: 6px; font-family: var(--font-stack); font-weight: 600; font-size: 0.95rem; border: none; cursor: pointer; transition: background 0.2s; margin-bottom: 10px; background: var(--primary); color: white; }
+        .btn-act:hover { background: var(--primary-dark); }
+        .btn-act.sec { background: #2c3036; color: var(--text-main); border: 1px solid var(--border); }
+        .btn-act.sec:hover { background: #343a40; }
+        .btn-act.danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+        .btn-act.danger:hover { background: var(--danger); color: white; }
+        .btn-remote-off { background: transparent; border: 1px dashed var(--text-muted); color: var(--text-muted); }
+        .btn-remote-on { background: var(--success); color: white; border: none; }
+
+        .event-card { text-align: center; }
+        .event-btn-main { height: 100px; font-size: 1.2rem; background: linear-gradient(135deg, #f59e0b, #d97706); margin-bottom: 25px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: none; }
+        .event-btn-main small { font-size: 0.8rem; font-weight: 400; opacity: 0.9; margin-top: 5px; }
+
+        .diag-container { position: relative; width: 100%; max-width: 300px; margin: 0 auto; }
+        .diag-img { width: 100%; display: block; opacity: 0.8; }
+        .temp-badge { position: absolute; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; color: white; background: var(--success); box-shadow: 0 2px 4px rgba(0,0,0,0.3); z-index: 10; border: 1px solid rgba(255,255,255,0.2); }
+        #t_Head { top: 5%; left: 50%; transform: translateX(-50%); }
+        #t_RShoulder { top: 23%; left: 12%; } #t_RElbow { top: 40%; left: 2%; } #t_RHip { top: 50%; left: 28%; } #t_RKnee { top: 72%; left: 28%; } #t_RAnkle { top: 92%; left: 22%; }
+        #t_LShoulder { top: 23%; right: 12%; } #t_LElbow { top: 40%; right: 2%; } #t_LHip { top: 50%; right: 28%; } #t_LKnee { top: 72%; right: 28%; } #t_LAnkle { top: 92%; right: 22%; }
+
+        .chat-log { height: 350px; overflow-y: auto; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 6px; padding: 15px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .msg { padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; max-width: 85%; }
+        .msg.TU { align-self: flex-end; background: var(--primary); color: white; }
+        .msg.NAO { align-self: flex-start; background: #2c3036; color: var(--text-main); }
+        input[type="text"] { width: 100%; padding: 12px; background: #2c3036; border: 1px solid var(--border); color: white; border-radius: 6px; font-size: 0.9rem; }
+        input[type="text"]:focus { border-color: var(--primary); outline: none; }
+
+        .login-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background: var(--bg); display:flex; align-items:center; justify-content:center; z-index:100; }
+        .login-card { background: var(--card); padding: 40px; border-radius: 12px; width: 350px; border: 1px solid var(--border); box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center; }
+        .hist-item { padding: 8px; background: #2c3036; margin: 5px 0; border-radius: 4px; cursor: pointer; color: var(--text-muted); transition:0.2s; font-size: 0.9rem; }
+        .hist-item:hover { background: var(--primary); color: white; }
+
+        @media (max-width: 900px) { .main.active { grid-template-columns: 1fr; } .sidebar { display:none; } }
     </style>
 </head>
 <body>
     <div class="login-overlay" id="loginScreen">
         <div class="login-card">
-            <h1 style="color:var(--primary);">NAO LOGIN</h1>
-            <input type="text" id="ipInput" placeholder="192.168.1.X" style="text-align:center; font-size:1.1rem;">
-            <button class="btn-act" onclick="connect()">CONECTEAZA</button>
-            <div id="connMsg" style="color:red; font-size:0.9rem; margin-top:10px;"></div>
-            <div style="text-align:left; margin-top:20px;">
-                <small style="color:var(--gray)">ISTORIC RECENT:</small>
-                <div id="historyList"></div>
+            <h1 style="font-weight:700; margin-bottom:25px; font-size:1.5rem;">Autentificare Robot</h1>
+            <input type="text" id="ipInput" placeholder="IP Robot (ex: 192.168.1.X)" style="text-align:center; margin-bottom:20px;">
+            <button class="btn-act" onclick="connect()">Conectare</button>
+            <div id="connMsg" style="color:var(--danger); font-size:0.85rem; margin-top:15px;"></div>
+            <div style="text-align:left; margin-top:25px; border-top:1px solid var(--border); padding-top:15px;">
+                <small style="color:var(--text-muted);">Recent:</small>
+                <div id="historyList" style="margin-top:10px;"></div>
             </div>
         </div>
     </div>
 
     <div class="sidebar">
-        <div class="logo">NAO CTRL</div>
+        <div class="logo">NAO <span>Console</span></div>
         <div class="nav-item active" onclick="setTab('dash', event)"><span>🎮</span> Control</div>
-        <div class="nav-item" onclick="setTab('event', event)"><span>✨</span> Eveniment</div>
-        <div class="nav-item" onclick="setTab('tele', event)"><span>📊</span> Telemetrie</div>
-        <div class="nav-item" onclick="setTab('chat', event)"><span>💬</span> Chat</div>
-        <div class="nav-item" onclick="setTab('adv', event)"><span>⚙️</span> Avansat</div>
+        <div class="nav-item" onclick="setTab('event', event)"><span>✨</span> Evenimente</div>
+        <div class="nav-item" onclick="setTab('tele', event)"><span>📊</span> Diagnostic</div>
+        <div class="nav-item" onclick="setTab('chat', event)"><span>💬</span> Comunicare</div>
+        <div class="nav-item" onclick="setTab('adv', event)"><span>⚙️</span> Sistem</div>
 
         <div class="status-box">
-            <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span>Baterie</span> <span id="batVal">--%</span></div>
-            <div style="height:6px; background:#e2e8f0; border-radius:3px;"><div id="batFill" style="height:100%; width:0%; background:var(--success);"></div></div>
-            <div id="chargeState" style="font-size:0.8rem; text-align:right; margin-top:5px; color:var(--primary); font-weight:bold;"></div>
-            <button class="disconnect-btn" onclick="disconnect()">DECONECTARE</button>
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:0.85rem;">
+                <span style="color:var(--text-muted)">Baterie</span> <span id="batVal" style="color:white">--%</span>
+            </div>
+            <div class="bat-track"><div id="batFill" class="bat-fill"></div></div>
+            <div id="chargeState" style="font-size:0.8rem; text-align:right; color:var(--text-muted);"></div>
+            <button class="disconnect-btn" onclick="disconnect()">Deconectare</button>
         </div>
     </div>
 
     <div class="main active" id="dash">
         <div>
-            <div class="card" style="padding:0; overflow:hidden; background:black;">
+            <div class="card" style="padding:0; overflow:hidden; border:none; background:transparent;">
                 <div class="cam-container">
-                    <div class="overlay" style="z-index:10; color:white; position:absolute; top:15px; left:15px;">LIVE</div>
-
-                    <div class="orientation-widget" title="Directie Privire">
+                    <div class="overlay" style="z-index:10; position:absolute; top:15px; left:15px; display:flex; gap:8px; align-items:center;">
+                        <span style="width:8px; height:8px; background:var(--danger); border-radius:50%; animation: blink 1s infinite;"></span>
+                        LIVE
+                    </div>
+                    <div class="orientation-widget" title="Head Direction">
                         <div class="robot-body"></div>
                         <div id="headNeedle" class="robot-head"></div>
                     </div>
 
-                    <div class="crosshair"></div>
+                    <div style="position:absolute; top:50%; left:50%; width:6px; height:6px; background:rgba(255,255,255,0.8); transform:translate(-50%,-50%); border-radius:50%;"></div>
 
-                    <div class="trajectory-box" id="trajectory">
-                        <div class="t-line t-line-l"></div>
-                        <div class="t-line t-line-r"></div>
+                    <div class="trajectory-view">
+                        <div class="trajectory-plane">
+                            <div class="track-path" id="trackPath"></div>
+                        </div>
                     </div>
-
-                    <div class="switch-cam-btn" onclick="switchCamera()" title="Schimba Camera">🔄</div>
-
-                    <img id="camImg" class="cam-img" src="" alt="Offline">
+                    <div class="switch-cam-btn" onclick="switchCamera()">↻</div>
+                    <img id="camImg" style="width:100%; height:100%; object-fit:cover;" src="" alt="NO SIGNAL">
 
                     <div class="hud-overlay">
-                        <div style="text-align:center;">
-                            <div class="dist-text" id="valL">-- m</div>
-                            <div class="park-zone" id="zoneL"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div>
-                        </div>
-                        <div style="text-align:center;">
-                            <div class="dist-text" id="valR">-- m</div>
-                            <div class="park-zone" id="zoneR" style="flex-direction:row-reverse;"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div>
-                        </div>
+                        <div><div class="dist-text" id="valL">-- m</div><div class="park-zone" id="zoneL"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div></div>
+                        <div><div class="dist-text" id="valR">-- m</div><div class="park-zone" id="zoneR" style="flex-direction:row-reverse;"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div></div>
                     </div>
                 </div>
             </div>
+
             <div class="card">
-                <h2>Control</h2>
-                <div class="d-pad"><div></div><button id="btn-w">W</button><div></div><button id="btn-a">A</button><button id="btn-s">S</button><button id="btn-d">D</button></div>
+                <h2>Control Deplasare</h2>
+                <div class="d-pad">
+                    <div></div><button id="btn-w">W</button><div></div>
+                    <button id="btn-a">A</button><button id="btn-s">S</button><button id="btn-d">D</button>
+                </div>
             </div>
         </div>
+
         <div>
             <div class="card">
-                <h2>Setari & Siguranta</h2>
-                <label>Viteza: <span id="lblSpeed" style="font-weight:bold; color:var(--primary);">50%</span></label>
-                <input type="range" style="width:100%" min="10" max="100" value="50" oninput="updateSpeed(this.value)">
-                <label>Volum</label>
-                <input type="range" id="volInput" style="width:100%" min="0" max="100" value="60" onchange="setCfg('vol', this.value)">
-                <hr style="border:0; border-top:1px solid #eee; margin:20px 0;">
-
-                <button id="btnRemote" class="btn-act btn-remote-off" onclick="toggleRemote()">🎮 REMOTE MODE (OFF)</button>
-            </div>
-            <div class="card">
-                <h2>Actiuni</h2>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <button class="btn-act sec" onclick="act('stand')">RIDICA</button>
-                    <button class="btn-act sec" onclick="act('sit')">ASEAZA</button>
+                <h2>Setări Operare</h2>
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                    <label>Viteză Maximă</label><span id="lblSpeed" style="color:var(--primary); font-weight:600;">50%</span>
                 </div>
-                <button class="btn-act danger" onclick="act('shutdown')">OPRIRE</button>
+                <input type="range" min="10" max="100" value="50" oninput="updateSpeed(this.value)">
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                    <label>Volum</label>
+                </div>
+                <input type="range" id="volInput" min="0" max="100" value="60" onchange="setCfg('vol', this.value)">
+                <hr style="border:0; border-top:1px solid var(--border); margin:20px 0;">
+                <button id="btnRemote" class="btn-act btn-remote-off" onclick="toggleRemote()">Activare Remote Mode</button>
+            </div>
+
+            <div class="card">
+                <h2>Comenzi Postură</h2>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button class="btn-act sec" onclick="act('stand')">Ridică</button>
+                    <button class="btn-act sec" onclick="act('sit')">Așează</button>
+                </div>
+                <button class="btn-act danger" style="margin-top:10px;" onclick="act('shutdown')">Oprire Robot</button>
             </div>
         </div>
     </div>
 
     <div class="main full-col" id="event">
-        <div class="card" style="max-width:600px; margin:auto;">
-            <h1>Mod Show & Eveniment</h1>
-            <button class="btn-act" style="height:80px; font-size:1.2rem; background:linear-gradient(45deg, #ef4444, #f59e0b);" onclick="act('dance_show')">🎵 START DANS + MUZICA ROBOT</button>
-            <button class="btn-act sec" onclick="act('presentation')">🎤 PREZENTARE</button>
-            <button class="btn-act sec" onclick="act('wave')">👋 SALUTA</button>
+        <div class="card event-card" style="max-width:600px; margin:auto;">
+            <h1 style="font-weight:700; font-size:1.8rem; margin-bottom:30px;">Demonstrații</h1>
+            <button class="btn-act event-btn-main" onclick="act('dance_show')">🎵 Start Dans + Muzică<small>Execută rutina completă</small></button>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <button class="btn-act sec" onclick="act('presentation')" style="height:70px;">🎤 Prezentare</button>
+                <button class="btn-act sec" onclick="act('wave')" style="height:70px;">👋 Salut</button>
+            </div>
         </div>
     </div>
 
     <div class="main full-col" id="tele">
-        <div class="card" style="max-width:800px; margin:0 auto;">
-            <h1 style="text-align:center;">Diagnostic Sistem</h1>
-            <div id="warnBox" class="warn-box"></div>
-
+        <div class="card" style="max-width:800px; margin:0 auto; text-align:center;">
+            <h2>Stare Hardware</h2>
+            <div id="warnBox" style="background:rgba(239,68,68,0.15); color:#fca5a5; padding:15px; border-radius:6px; margin-bottom:25px; display:none; text-align:left; font-size:0.9rem;"></div>
             <div class="diag-container">
-                <img src="/static/nao_full.png" class="diag-img" alt="NAO Diagram">
-
+                <img src="/static/nao_full.png" class="diag-img" alt="Diagrama Robot">
                 <div id="t_Head" class="temp-badge">--°C</div>
-
-                <div id="t_LShoulder" class="temp-badge" title="Umar Stang">--</div>
-                <div id="t_LElbow" class="temp-badge" title="Cot Stang">--</div>
-                <div id="t_LHip" class="temp-badge" title="Sold Stang">--</div>
-                <div id="t_LKnee" class="temp-badge" title="Genunchi Stang">--</div>
-                <div id="t_LAnkle" class="temp-badge" title="Glezna Stanga">--</div>
-
-                <div id="t_RShoulder" class="temp-badge" title="Umar Drept">--</div>
-                <div id="t_RElbow" class="temp-badge" title="Cot Drept">--</div>
-                <div id="t_RHip" class="temp-badge" title="Sold Drept">--</div>
-                <div id="t_RKnee" class="temp-badge" title="Genunchi Drept">--</div>
-                <div id="t_RAnkle" class="temp-badge" title="Glezna Dreapta">--</div>
+                <div id="t_LShoulder" class="temp-badge">--</div> <div id="t_RShoulder" class="temp-badge">--</div>
+                <div id="t_LElbow" class="temp-badge">--</div> <div id="t_RElbow" class="temp-badge">--</div>
+                <div id="t_LHip" class="temp-badge">--</div> <div id="t_RHip" class="temp-badge">--</div>
+                <div id="t_LKnee" class="temp-badge">--</div> <div id="t_RKnee" class="temp-badge">--</div>
+                <div id="t_LAnkle" class="temp-badge">--</div> <div id="t_RAnkle" class="temp-badge">--</div>
             </div>
-
-            <div style="margin-top:30px; display:flex; justify-content:space-around; text-align:center;">
-                <div>
-                    <div style="font-size:0.9rem; color:#64748b;">CONSUM TOTAL</div>
-                    <div id="valCurrent" style="font-size:1.5rem; font-weight:bold; color:var(--primary);">-- A</div>
-                </div>
+            <div style="margin-top:30px; padding:20px; background:var(--bg); border-radius:8px; display:inline-block;">
+                <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:5px;">CONSUM CURENT</div>
+                <div id="valCurrent" style="font-size:1.8rem; font-weight:700; color:var(--primary);">-- A</div>
             </div>
         </div>
     </div>
 
     <div class="main full-col" id="chat">
-        <div class="card" style="height:100%;">
-            <div class="chat-log" id="chatArea"></div>
-            <div style="display:flex; gap:10px; margin-top:15px;">
-                <input type="text" id="ttsMsg" placeholder="Scrie mesaj...">
-                <button class="btn-act" style="width:100px; margin:0;" onclick="say()">TRIMITE</button>
+        <div class="card" style="height:100%; display:flex; flex-direction:column;">
+            <h2>Sinteză Vocală</h2>
+            <div class="chat-log" id="chatArea">
+                <div style="text-align:center; color:var(--text-muted); padding-top:120px; font-size:0.85rem;">Istoric gol</div>
             </div>
-            <button id="btnVoice" class="btn-act sec" style="margin-top:15px;" onclick="togVoice()">🎤 MICROFON</button>
+            <div style="display:flex; gap:10px; margin-top:auto;">
+                <input type="text" id="ttsMsg" placeholder="Mesaj de rostit...">
+                <button class="btn-act" style="width:100px; margin:0;" onclick="say()">Trimite</button>
+            </div>
+            <button id="btnVoice" class="btn-act sec" style="margin-top:15px;" onclick="togVoice()">🎤 Microfon</button>
         </div>
     </div>
 
     <div class="main full-col" id="adv">
         <div class="card">
-            <div style="display:flex; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h2>Behaviors</h2>
-                <button class="btn-act sec" style="width:auto; padding:5px 15px;" onclick="loadBeh()">Refresh</button>
+                <button class="btn-act sec" style="width:auto; padding:8px 15px; margin:0; font-size:0.85rem;" onclick="loadBeh()">Refresh</button>
             </div>
-            <div class="beh-list" id="behList"></div>
+            <div class="beh-list" id="behList" style="margin-top:20px; display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px;"></div>
         </div>
     </div>
 
@@ -303,7 +367,8 @@
         fetch('/api/connect', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'ip='+ip})
         .then(r=>r.json()).then(d=>{
             if(d.status=='ok') {
-                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('loginScreen').style.opacity = '0';
+                setTimeout(() => { document.getElementById('loginScreen').style.display = 'none'; }, 500);
                 startPolling(); startCam(); startHeartbeat();
             } else document.getElementById('connMsg').innerText = d.msg;
         });
@@ -316,7 +381,6 @@
     let displayedMsgIds = new Set();
 
     function startPolling() {
-        // HUD rapid (150ms)
         setInterval(() => {
             fetch('/api/telemetry').then(r=>r.json()).then(d=>{
                 updateHUD('zoneL', 'valL', d.sonar_left);
@@ -327,36 +391,47 @@
             }).catch(e=>{});
         }, 150);
 
-        // Status lent (1s)
         setInterval(() => {
             fetch('/api/update').then(r=>r.json()).then(d=>{
                 let b = d.battery;
                 document.getElementById('batVal').innerText = b+"%";
                 document.getElementById('batFill').style.width = b+"%";
                 document.getElementById('batFill').style.background = d.charging ? "#3b82f6" : (b<20?"#ef4444":"#10b981");
-                document.getElementById('chargeState').innerText = d.charging ? "⚡ Incarcare" : "Pe baterie";
+                document.getElementById('chargeState').innerText = d.charging ? "Se încarcă..." : "Baterie";
+
+                if(document.activeElement.id !== "volInput" && d.volume !== undefined) {
+                    document.getElementById('volInput').value = d.volume;
+                }
 
                 if(!isToggling && d.remote !== undefined && d.remote !== remoteModeActive) {
                     remoteModeActive = d.remote;
                     updateRemoteUI();
                 }
 
-                if(d.obs) document.getElementById('zoneL').parentElement.style.border = "3px solid red";
-                else if (!keys.space) document.getElementById('zoneL').parentElement.style.border = "none";
+                if(d.obs) document.getElementById('zoneL').parentElement.style.borderBottom = "4px solid #ef4444";
+                else if (!keys.space) document.getElementById('zoneL').parentElement.style.borderBottom = "none";
 
                 if(d.logs.length > 0) {
+                    let chatArea = document.getElementById('chatArea');
+                    if(chatArea.innerText.includes("Istoric gol")) chatArea.innerHTML = "";
                     d.logs.forEach(log => {
                         if(!displayedMsgIds.has(log.id)) {
                             displayedMsgIds.add(log.id);
-                            let msg = `<div class="msg ${log.sender}"><b>${log.sender}:</b> ${log.msg}</div>`;
-                            document.getElementById('chatArea').innerHTML += msg;
-                            document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+                            let msg = `<div class="msg ${log.sender}"><b>${log.sender}</b><br>${log.msg}</div>`;
+                            chatArea.innerHTML += msg;
+                            chatArea.scrollTop = chatArea.scrollHeight;
                         }
                     });
                 }
                 let bv = document.getElementById('btnVoice');
-                if(d.voice_active) { bv.innerText="🛑 OPRESTE MICROFON"; bv.style.background="#fee2e2"; bv.style.color="red"; }
-                else { bv.innerText="🎤 MICROFON"; bv.style.background="#f1f5f9"; bv.style.color="#333"; }
+                if(d.voice_active) {
+                    bv.innerHTML="🛑 Stop Microfon";
+                    bv.style.background="rgba(239,68,68,0.1)"; bv.style.color="#ef4444"; bv.style.borderColor="#ef4444";
+                }
+                else {
+                    bv.innerHTML="🎤 Microfon";
+                    bv.style.background="#2c3036"; bv.style.color="var(--text-main)"; bv.style.borderColor="var(--border)";
+                }
             }).catch(e=>{});
         }, 1000);
     }
@@ -372,19 +447,43 @@
         if(val < 0.29) { for(let b of bars) b.className = 'park-bar active-r'; }
     }
 
+    // --- FUNCTIE CURBURA PROGRESIVA ---
     function updateTrajectory(x, t) {
-        let traj = document.getElementById('trajectory');
+        let track = document.getElementById('trackPath');
         let needle = document.getElementById('headNeedle');
-        if(Math.abs(x) > 0 || Math.abs(t) > 0 || keys.space) traj.style.opacity = "1.0";
-        else traj.style.opacity = "0.3";
-        traj.className = "trajectory-box";
-        if(t > 0.1) traj.classList.add('turning-left');
-        else if(t < -0.1) traj.classList.add('turning-right');
-        if(remoteModeActive) {
-            if(t > 0.1) needle.style.transform = "rotate(-30deg)";
-            else if(t < -0.1) needle.style.transform = "rotate(30deg)";
-            else needle.style.transform = "rotate(0deg)";
-        } else { needle.style.transform = "rotate(0deg)"; }
+
+        if(Math.abs(x) > 0 || Math.abs(t) > 0 || keys.space) track.style.opacity = "1.0";
+        else track.style.opacity = "0.3";
+
+        let rotAngle = 0;
+
+        if (remoteModeActive) {
+            if(t > 0.05) rotAngle = -25;
+            else if(t < -0.05) rotAngle = 25;
+            needle.style.transform = `rotate(${rotAngle}deg)`;
+
+            let curveFactor = t * 60;
+            let moveFactor = t * 150;
+
+            track.style.transform = `translateX(${moveFactor}px) rotateZ(${-curveFactor}deg)`;
+
+            if(t > 0) {
+                track.style.borderTopRightRadius = "100%";
+                track.style.borderTopLeftRadius = "0";
+            } else if (t < 0) {
+                track.style.borderTopLeftRadius = "100%";
+                track.style.borderTopRightRadius = "0";
+            } else {
+                track.style.borderTopRightRadius = "0";
+                track.style.borderTopLeftRadius = "0";
+            }
+
+        } else {
+            needle.style.transform = "rotate(0deg)";
+            track.style.transform = "translateX(0) rotateZ(0deg)";
+            track.style.borderTopRightRadius = "0";
+            track.style.borderTopLeftRadius = "0";
+        }
     }
 
     function updateDiagnostics(d) {
@@ -392,7 +491,7 @@
         let wb = document.getElementById('warnBox');
         if(d.warnings && d.warnings.length > 0) {
             wb.style.display = "block";
-            wb.innerHTML = "<b>AVERTISMENTE:</b><br>" + d.warnings.join("<br>");
+            wb.innerHTML = "<b>Alerte:</b><br>" + d.warnings.join("<br>");
         } else { wb.style.display = "none"; }
 
         if(d.joints) {
@@ -409,9 +508,9 @@
         let el = document.getElementById(id);
         if(!el) return;
         el.innerText = (val || 0) + "°";
-        if(val < 55) el.style.background = "#10b981";
-        else if(val < 70) el.style.background = "#f59e0b";
-        else el.style.background = "#ef4444";
+        if(val < 55) el.style.background = "var(--success)";
+        else if(val < 70) el.style.background = "var(--warning)";
+        else el.style.background = "var(--danger)";
     }
 
     function sendMoveNow() {
@@ -438,7 +537,7 @@
         if(e.code === 'Space') {
             e.preventDefault();
             keys.space = true;
-            try { document.getElementById('zoneL').parentElement.style.border = "4px solid #f59e0b"; } catch(err){}
+            try { document.getElementById('trackPath').style.borderColor = "#ff4444"; } catch(err){}
             sendMoveNow();
             return;
         }
@@ -449,7 +548,7 @@
         let k=e.key.toLowerCase();
         if(e.code === 'Space') {
             keys.space = false;
-            try { document.getElementById('zoneL').parentElement.style.border = "none"; } catch(err){}
+            try { document.getElementById('trackPath').style.borderColor = "rgba(255, 170, 0, 0.85)"; } catch(err){}
             sendMoveNow();
             return;
         }
@@ -474,7 +573,7 @@
 
     function act(a) { fetch('/api/action', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'act='+a}); }
     function say() { let t=document.getElementById('ttsMsg').value; fetch('/api/say', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'text='+t}); document.getElementById('ttsMsg').value=""; }
-    function togVoice() { let st=document.getElementById('btnVoice').innerText.includes("MICROFON"); fetch('/api/toggle_voice', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'state='+st}); }
+    function togVoice() { let st=document.getElementById('btnVoice').innerText.includes("Microfon"); fetch('/api/toggle_voice', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'state='+st}); }
 
     function toggleRemote() {
         let btn = document.getElementById('btnRemote');
@@ -489,12 +588,19 @@
 
     function updateRemoteUI() {
         let btn = document.getElementById('btnRemote');
-        if(remoteModeActive) { btn.innerText="🎮 REMOTE MODE (ON)"; btn.className = "btn-act btn-remote-on"; }
-        else { btn.innerText="🎮 REMOTE MODE (OFF)"; btn.className = "btn-act btn-remote-off"; }
+        if(remoteModeActive) { btn.innerHTML="🎮 Mod Remote: <b>ACTIV</b>"; btn.className = "btn-act btn-remote-on"; }
+        else { btn.innerHTML="Activare Remote Mode"; btn.className = "btn-act btn-remote-off"; }
     }
 
     function setCfg(t,v){ fetch('/api/settings', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'type='+t+'&val='+v}); }
-    function loadBeh() { fetch('/api/behaviors').then(r=>r.json()).then(l=>{ let h=""; l.forEach(b=> h+=`<div class="beh-item" onclick="fetch('/api/run_behavior',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'name=${b}'})">${b} ▶</div>`); document.getElementById('behList').innerHTML=h; }); }
+
+    function loadBeh() {
+        fetch('/api/behaviors').then(r=>r.json()).then(l=>{
+            let h="";
+            l.forEach(b=> h+=`<div style="padding:10px; background:var(--sidebar); border:1px solid var(--border); border-radius:6px; cursor:pointer; color:var(--text-main); font-size:0.9rem;" onclick="fetch('/api/run_behavior',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'name=${b}'})">▶ ${b}</div>`);
+            document.getElementById('behList').innerHTML=h;
+        });
+    }
 </script>
 </body>
 </html>
