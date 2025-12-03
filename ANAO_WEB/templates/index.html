@@ -203,8 +203,8 @@
     <div class="sidebar">
         <div class="logo">NAO <span>Console</span></div>
         <div class="nav-item active" onclick="setTab('dash', event)"><span>🎮</span> Control</div>
-        <div class="nav-item" onclick="setTab('event', event)"><span>✨</span> Evenimente</div>
-        <div class="nav-item" onclick="setTab('tele', event)"><span>📊</span> Diagnostic</div>
+        <div class="nav-item" onclick="setTab('event', event)"><span>✨</span> Fun</div>
+        <div class="nav-item" onclick="setTab('tele', event)"><span>📊</span> Telemetrie</div>
         <div class="nav-item" onclick="setTab('chat', event)"><span>💬</span> Comunicare</div>
         <div class="nav-item" onclick="setTab('adv', event)"><span>⚙️</span> Sistem</div>
 
@@ -259,9 +259,9 @@
 
         <div>
             <div class="card">
-                <h2>Setări Operare</h2>
+                <h2>Setări</h2>
                 <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                    <label>Viteză Maximă</label><span id="lblSpeed" style="color:var(--primary); font-weight:600;">50%</span>
+                    <label>Viteză</label><span id="lblSpeed" style="color:var(--primary); font-weight:600;">50%</span>
                 </div>
                 <input type="range" min="10" max="100" value="50" oninput="updateSpeed(this.value)">
                 <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
@@ -286,10 +286,10 @@
     <div class="main full-col" id="event">
         <div class="card event-card" style="max-width:600px; margin:auto;">
             <h1 style="font-weight:700; font-size:1.8rem; margin-bottom:30px;">Demonstrații</h1>
-            <button class="btn-act event-btn-main" onclick="act('dance_show')">🎵 Start Dans + Muzică<small>Execută rutina completă</small></button>
+            <button class="btn-act event-btn-main" onclick="act('dance_show')">🎵 Start Dans + Muzică</button>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
-                <button class="btn-act sec" onclick="act('presentation')" style="height:70px;">🎤 Prezentare</button>
-                <button class="btn-act sec" onclick="act('wave')" style="height:70px;">👋 Salut</button>
+                <button class="btn-act sec" onclick="act('presentation')" style="height:70px;">Prezentare</button>
+                <button class="btn-act sec" onclick="act('wave')" style="height:70px;">Salut</button>
             </div>
         </div>
     </div>
