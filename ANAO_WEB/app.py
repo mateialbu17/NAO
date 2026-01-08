@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# NAO WEB COMMANDER v40.0 (HEAD LOOK FIX + ALL FEATURES)
+# NAO WEB COMMANDER v74.0 - STABLE ZOMBIE WALK
 
 from flask import Flask, render_template, Response, request, jsonify
 import time
@@ -8,36 +8,29 @@ import random
 import threading
 import datetime
 import os
-from collections import deque
-# --- FIX PENTRU STRUCTURA TA ---
-# Aflam folderul unde este app.py (ANAO_WEB)
-current_folder = os.path.dirname(os.path.abspath(__file__))
-# Aflam folderul parinte (NAO), unde ai aruncat SDK-ul
-parent_folder = os.path.dirname(current_folder)
+import json
+import urllib
+import urllib2
 
-# Ii spunem Python-ului sa caute module si in folderul parinte
-if parent_folder not in sys.path:
-    sys.path.append(parent_folder)
-# -------------------------------
+# --- CONFIGURARI AUDIO ---
+AUDIO_FILES = {
+    "guitar": "/home/nao/guitar.mp3",
+    "sax": "/home/nao/sax.mp3",
+    "zombie": "/home/nao/zombie.mp3",
+    "disco": "/home/nao/disco.mp3",
+    "squats": "/home/nao/workout.mp3",
+    "taichi": "/home/nao/meditation.mp3",
+    "dance_show": "/home/nao/song.mp3",
+    "selfie": "/home/nao/camera.mp3"
+}
 
-try:
-    from naoqi import ALProxy
-    NAOQI_AVAILABLE = True
-except ImportError:
-    NAOQI_AVAILABLE = False
-    print "ERROARE: Nu gasesc SDK-ul nici in folderul parinte!"
-try:
-    from naoqi import ALProxy
-
-    NAOQI_AVAILABLE = True
-except ImportError:
-    NAOQI_AVAILABLE = False
-    print "WARN: NAOQI lipsa."
-
-app = Flask(__name__)
-
-# --- CONFIGURARI ---
+# --- ALTE CONFIGURARI ---
+CHAT_SERVER_PORT = 8085
 SONAR_OFFSET = 0.06
+PROTECTION_THRESHOLD = 0.35
+VOLUME_FILE = "last_volume.txt"
+TIMINGS_FILE = "behavior_timings.json"
+
 JOINT_NAMES = [
     "HeadYaw", "HeadPitch",
     "LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll",
@@ -45,15 +38,27 @@ JOINT_NAMES = [
     "LHipYawPitch", "LHipRoll", "LHipPitch", "LKneePitch", "LAnklePitch", "LAnkleRoll",
     "RHipYawPitch", "RHipRoll", "RHipPitch", "RKneePitch", "RAnklePitch", "RAnkleRoll"
 ]
-PROTECTION_THRESHOLD = 0.35
-VOLUME_FILE = "last_volume.txt"
-ROBOT_MUSIC_PATH = "/home/nao/song.mp3"
+
+current_folder = os.path.dirname(os.path.abspath(__file__))
+parent_folder = os.path.dirname(current_folder)
+if parent_folder not in sys.path:
+    sys.path.append(parent_folder)
+
+try:
+    from naoqi import ALProxy
+
+    NAOQI_AVAILABLE = True
+except ImportError:
+    NAOQI_AVAILABLE = False
+    print "WARN: NAOQI lipsa. Doar interfata Web va merge."
+
+app = Flask(__name__)
 
 proxies = {
     "motion": None, "tts": None, "video": None, "memory": None,
     "audio": None, "leds": None, "behavior": None, "posture": None,
-    "system": None, "asr": None, "sonar": None, "player": None,
-    "awareness": None, "life": None
+    "system": None, "sonar": None, "player": None,
+    "life": None
 }
 
 robot_ip = ""
@@ -61,30 +66,75 @@ is_connected = False
 NAO_PORT = 9559
 IP_HISTORY_FILE = "robot_history.txt"
 
-# === CONTROL SYSTEM ===
+# State
 control_lock = threading.Lock()
 last_command_time = 0
-command_timeout = 0.5
 current_move_cmd = {"x": 0.0, "y": 0.0, "t": 0.0}
-
-# Flags
 control_loop_active = False
 control_loop_thread = None
 remote_mode = False
 remote_mode_transition_in_progress = False
 
-# Setari
 current_speed = 0.5
-voice_enabled = False
 obstacle_detected = False
-chat_logs = []
 active_camera_id = 0
 
+# --- ACTION STATE ---
+action_state = {
+    "active": False,
+    "name": "",
+    "start_ts": 0,
+    "duration": 0,
+    "stop_flag": False
+}
 
-def add_log(sender, msg):
-    t = datetime.datetime.now().strftime("%H:%M:%S")
-    chat_logs.append({"id": str(time.time()), "time": t, "sender": sender, "msg": msg})
-    if len(chat_logs) > 50: chat_logs.pop(0)
+voice_enabled = False
+chat_logs = []
+tickle_active = False
+
+
+# --- FUNCTII AJUTATOARE ---
+
+def play_music_file(key_name):
+    """Reda fisierul audio folosind volumul curent"""
+    if not proxies["player"]: return
+    path = AUDIO_FILES.get(key_name, "/home/nao/song.mp3")
+    try:
+        proxies["player"].stopAll()
+
+        # Asigurare volum curent
+        if proxies["audio"]:
+            current_user_vol = proxies["audio"].getOutputVolume()
+            proxies["audio"].setOutputVolume(current_user_vol)
+
+        proxies["player"].post.playFile(path)
+    except Exception as e:
+        print "Err audio:", e
+
+
+def stop_music():
+    if proxies["player"]:
+        try:
+            proxies["player"].stopAll()
+        except:
+            pass
+
+
+def log_action_time(name, duration):
+    data = {}
+    if os.path.exists(TIMINGS_FILE):
+        try:
+            with open(TIMINGS_FILE, "r") as f:
+                data = json.load(f)
+        except:
+            pass
+    data[name] = round(duration, 2)
+    try:
+        with open(TIMINGS_FILE, "w") as f:
+            json.dump(data, f, indent=4)
+        print " [LOGGER] Calibrare: " + name + " = " + str(data[name]) + "s"
+    except:
+        pass
 
 
 def save_volume_to_file(vol):
@@ -128,15 +178,111 @@ def load_history():
     return list(reversed(ips))
 
 
+def send_chat_command(command):
+    if not robot_ip: return False
+    try:
+        url = "http://%s:%s/%s" % (robot_ip, CHAT_SERVER_PORT, command)
+        resp = urllib2.urlopen(url, timeout=5)
+        return True
+    except:
+        return False
+
+
+def send_google_tts_command(text):
+    if not robot_ip: return False
+    try:
+        encoded_text = urllib.quote(text)
+        url = "http://%s:%s/say_custom?text=%s" % (robot_ip, CHAT_SERVER_PORT, encoded_text)
+        resp = urllib2.urlopen(url, timeout=5)
+        return True
+    except:
+        return False
+
+
+# --- WAIT SAFE ---
+def wait_safe(seconds):
+    steps = int(seconds / 0.1)
+    for _ in range(steps):
+        if action_state["stop_flag"]: return False
+        time.sleep(0.1)
+    rem = seconds % 0.1
+    if rem > 0: time.sleep(rem)
+    if action_state["stop_flag"]: return False
+    return True
+
+
+def set_action_active(name, duration):
+    action_state["active"] = True
+    action_state["name"] = name
+    action_state["start_ts"] = time.time()
+    action_state["duration"] = duration
+    action_state["stop_flag"] = False
+
+
+def set_action_idle():
+    action_state["active"] = False
+    action_state["name"] = ""
+    action_state["stop_flag"] = False
+
+
+def tickle_monitor_loop():
+    global tickle_active
+    laughing = False
+    while True:
+        if is_connected and tickle_active and proxies["memory"]:
+            try:
+                f = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Front/Sensor/Value")
+                m = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Middle/Sensor/Value")
+                r = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Rear/Sensor/Value")
+                if (f > 0.5 or m > 0.5 or r > 0.5) and not laughing:
+                    laughing = True
+                    threading.Thread(target=send_google_tts_command, args=("Hi hi hi, gata!",)).start()
+                    if proxies["behavior"]: proxies["behavior"].startBehavior(
+                        "animations/Stand/Emotions/Positive/Laugh_1")
+                    time.sleep(4.0)
+                    laughing = False
+            except:
+                pass
+        time.sleep(0.2)
+
+
+t_tickle = threading.Thread(target=tickle_monitor_loop);
+t_tickle.daemon = True;
+t_tickle.start()
+
+
+def poll_chat_logs_loop():
+    global chat_logs, voice_enabled, is_connected
+    while True:
+        if is_connected:
+            try:
+                url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
+                resp = urllib2.urlopen(url, timeout=2)
+                data = json.loads(resp.read())
+                remote_logs = data.get("logs", [])
+                formatted_logs = []
+                for l in remote_logs:
+                    t_str = datetime.datetime.fromtimestamp(float(l["id"])).strftime("%H:%M:%S")
+                    formatted_logs.append({"sender": l["sender"], "msg": l["msg"], "time": t_str, "id": str(l["id"])})
+                chat_logs = formatted_logs
+                if voice_enabled and not data.get("active", False): voice_enabled = False
+            except:
+                pass
+        time.sleep(1.0)
+
+
+t_poll = threading.Thread(target=poll_chat_logs_loop);
+t_poll.daemon = True;
+t_poll.start()
+
+
 def connect_robot(ip):
-    global proxies, robot_ip, is_connected
+    global proxies, robot_ip, is_connected, voice_enabled
     if not NAOQI_AVAILABLE: return False, "NAOQI SDK lipsa."
     ip = str(ip).strip().replace("http://", "").replace("/", "")
-
     try:
-        temp_sys = ALProxy("ALSystem", ip, NAO_PORT)
-        name = temp_sys.robotName()
-
+        proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+        name = proxies["system"].robotName()
         proxies["motion"] = ALProxy("ALMotion", ip, NAO_PORT)
         proxies["posture"] = ALProxy("ALRobotPosture", ip, NAO_PORT)
         proxies["tts"] = ALProxy("ALTextToSpeech", ip, NAO_PORT)
@@ -145,14 +291,8 @@ def connect_robot(ip):
         proxies["behavior"] = ALProxy("ALBehaviorManager", ip, NAO_PORT)
         proxies["leds"] = ALProxy("ALLeds", ip, NAO_PORT)
         proxies["audio"] = ALProxy("ALAudioDevice", ip, NAO_PORT)
-        proxies["system"] = temp_sys
-
         try:
             proxies["player"] = ALProxy("ALAudioPlayer", ip, NAO_PORT)
-        except:
-            pass
-        try:
-            proxies["awareness"] = ALProxy("ALBasicAwareness", ip, NAO_PORT)
         except:
             pass
         try:
@@ -161,132 +301,89 @@ def connect_robot(ip):
             pass
         try:
             proxies["sonar"] = ALProxy("ALSonar", ip, NAO_PORT)
-            try:
-                proxies["sonar"].unsubscribe("WebSonar")
-            except:
-                pass
-            proxies["sonar"].subscribe("WebSonar")
         except:
             pass
-
-        saved_vol = load_volume_from_file()
-        if saved_vol is not None:
-            proxies["audio"].setOutputVolume(saved_vol)
-        else:
-            curr = proxies["audio"].getOutputVolume()
-            save_volume_to_file(curr)
 
         robot_ip = ip
         is_connected = True
         save_history(ip)
-
-        t = threading.Thread(target=voice_listen_loop)
-        t.daemon = True
-        t.start()
-
+        send_chat_command("stop")
+        voice_enabled = False
         return True, "Conectat: " + str(name)
     except Exception as e:
         is_connected = False
         return False, str(e)
 
 
-# === BUCLA DE CONTROL (FIX HEAD LOOK) ===
 def movement_control_loop():
     global obstacle_detected
-    print "=== CONTROL LOOP STARTED ==="
     while True:
         with control_lock:
             should_continue = control_loop_active and remote_mode
         if not should_continue or not is_connected: break
         try:
-            # 1. Resetare la 0 daca nu mai primim comenzi
-            if time.time() - last_command_time > command_timeout:
-                with control_lock:
-                    current_move_cmd["x"] = 0.0
-                    current_move_cmd["y"] = 0.0
-                    current_move_cmd["t"] = 0.0
-
-            # 2. Sonar
+            if time.time() - last_command_time > 0.5:
+                with control_lock: current_move_cmd["x"] = 0.0; current_move_cmd["y"] = 0.0; current_move_cmd["t"] = 0.0
             obs_now = False
             if proxies["memory"]:
                 try:
                     sl = proxies["memory"].getData("Device/SubDeviceList/US/Left/Sensor/Value")
                     sr = proxies["memory"].getData("Device/SubDeviceList/US/Right/Sensor/Value")
-                    if (sl < PROTECTION_THRESHOLD and sl > 0.01) or (sr < PROTECTION_THRESHOLD and sr > 0.01):
-                        obs_now = True
+                    if (sl < PROTECTION_THRESHOLD and sl > 0.01) or (
+                            sr < PROTECTION_THRESHOLD and sr > 0.01): obs_now = True
                 except:
                     pass
             obstacle_detected = obs_now
-
-            # 3. Calcul
             with control_lock:
                 rx, ry, rt = current_move_cmd["x"], current_move_cmd["y"], current_move_cmd["t"]
                 spd = current_speed
             fx, fy, ft = rx * spd, ry * spd, rt * spd
             if obs_now and fx > 0: fx = 0.0
-
-            # 4. Miscare
             proxies["motion"].moveToward(fx, fy, ft)
-
-            # 5. ACTUALIZARE CAP (FARA CONDITIE IF)
-            # Acum se apeleaza mereu. Daca ft=0, capul revine la 0.
-            update_head_orientation(rt)
-
+            ht = 0.5 if rt > 0.1 else (-0.5 if rt < -0.1 else 0.0)
+            try:
+                proxies["motion"].setAngles(["HeadYaw"], [ht], 0.3)
+            except:
+                pass
         except:
             pass
         time.sleep(0.1)
-
     try:
         proxies["motion"].moveToward(0.0, 0.0, 0.0)
     except:
         pass
-    print "=== CONTROL LOOP ENDED ==="
 
 
 def remote_transition_worker(enable):
-    global control_loop_active, control_loop_thread, remote_mode
-    global remote_mode_transition_in_progress
+    global control_loop_active, control_loop_thread, remote_mode, remote_mode_transition_in_progress
     if not is_connected or not proxies["motion"]: return
     if remote_mode_transition_in_progress: return
     remote_mode_transition_in_progress = True
     try:
         if enable:
-            print ">>>>> ACTIVATING REMOTE <<<<<"
             if proxies["life"]:
                 try:
-                    if proxies["life"].getState() != "disabled":
-                        proxies["life"].setState("disabled")
-                except:
-                    pass
-            if proxies["awareness"]:
-                try:
-                    proxies["awareness"].stopAwareness()
+                    proxies["life"].setState("disabled")
                 except:
                     pass
             time.sleep(0.2)
             try:
                 proxies["motion"].wakeUp()
-                proxies["motion"].setSmartStiffnessEnabled(False)
                 proxies["motion"].setStiffnesses("Body", 1.0)
-                proxies["motion"].setStiffnesses("Head", 1.0)
                 proxies["posture"].goToPosture("Stand", 0.5)
             except:
                 pass
             with control_lock:
-                remote_mode = True
-                control_loop_active = True
-            control_loop_thread = threading.Thread(target=movement_control_loop)
-            control_loop_thread.daemon = True
+                remote_mode = True; control_loop_active = True
+            control_loop_thread = threading.Thread(target=movement_control_loop);
+            control_loop_thread.daemon = True;
             control_loop_thread.start()
         else:
-            print ">>>>> DEACTIVATING REMOTE <<<<<"
             with control_lock:
-                control_loop_active = False
-                remote_mode = False
+                control_loop_active = False; remote_mode = False
             time.sleep(0.5)
             try:
                 proxies["motion"].stopMove()
-                proxies["motion"].setSmartStiffnessEnabled(True)
             except:
                 pass
             if proxies["life"]:
@@ -294,113 +391,260 @@ def remote_transition_worker(enable):
                     proxies["life"].setState("interactive")
                 except:
                     pass
-            if proxies["awareness"]:
-                try:
-                    proxies["awareness"].startAwareness()
-                except:
-                    pass
     finally:
         remote_mode_transition_in_progress = False
 
 
-def voice_listen_loop():
-    while True:
-        if is_connected and voice_enabled and proxies["memory"]:
-            try:
-                data = proxies["memory"].getData("WordRecognized")
-                if data and data[1] > 0.45:
-                    process_voice_command(data[0])
-                    time.sleep(2.5)
-            except:
-                pass
-        time.sleep(0.2)
-
-
-def process_voice_command(w):
-    w = w.lower()
-    if "hello" in w:
-        perform_action('wave')
-    elif "sit" in w:
-        perform_action('sit')
-    elif "stand" in w:
-        perform_action('stand')
-    elif "stop" in w:
-        proxies["motion"].stopMove()
-
-
-# === DANS & MUZICA ===
-def run_dance_routine():
-    if not proxies["motion"] or not proxies["behavior"]: return
-    try:
-        proxies["motion"].stopMove()
-        proxies["posture"].goToPosture("Stand", 0.7)
-        if proxies["player"]:
-            try:
-                proxies["audio"].setOutputVolume(80)
-                proxies["player"].post.playFile(ROBOT_MUSIC_PATH)
-            except:
-                pass
-        moves = ["animations/Stand/Gestures/Wings_1", "animations/Stand/Emotions/Positive/Happy_4",
-                 "animations/Stand/Gestures/Hey_1", "animations/Stand/Gestures/BowShort_1"]
-        for move in moves:
-            try:
-                if not is_connected: break
-                proxies["behavior"].runBehavior(move)
-                time.sleep(0.5)
-            except:
-                pass
-        if proxies["player"]:
-            try:
-                proxies["player"].stopAll()
-            except:
-                pass
-        saved_vol = load_volume_from_file()
-        if saved_vol: proxies["audio"].setOutputVolume(saved_vol)
-        proxies["posture"].goToPosture("Stand", 0.5)
-    except:
-        pass
-
-
+# --- ACTION LOGIC ---
 def perform_action(act):
+    if not is_connected: return
     try:
+        # --- BASIC ---
         if act == 'stand':
+            set_action_active("Ridicare", 3)
             proxies["posture"].goToPosture("Stand", 0.5)
+            set_action_idle()
+
         elif act == 'sit':
+            set_action_active("Așezare", 3)
             proxies["posture"].goToPosture("Sit", 0.5)
             proxies["motion"].rest()
+            set_action_idle()
+
         elif act == 'wave':
-            if proxies["tts"]: proxies["tts"].say("Salut!")
+            set_action_active("Salut", 4)
+            proxies["tts"].say("Salut!")
             proxies["behavior"].startBehavior("animations/Stand/Gestures/Hey_1")
+            wait_safe(3)
+            set_action_idle()
+
         elif act == 'shutdown':
             proxies["system"].shutdown()
-        elif act == 'presentation':
-            proxies["posture"].goToPosture("Stand", 0.7)
-            proxies["tts"].say("Salut. Eu sunt Nao.")
-            proxies["behavior"].startBehavior("animations/Stand/Gestures/Explain_1")
+
+        # --- FUN BEHAVIORS ---
+
         elif act == 'dance_show':
-            run_dance_routine()
-    except:
-        pass
+            set_action_active("Show Dans", 12.5)
+            t_start = time.time()
+            if proxies["motion"] and proxies["behavior"]:
+                proxies["motion"].stopMove()
+                proxies["posture"].goToPosture("Stand", 0.7)
+                play_music_file("dance_show")
+
+                moves = ["animations/Stand/Gestures/Wings_1", "animations/Stand/Emotions/Positive/Happy_4"]
+                for move in moves:
+                    if action_state["stop_flag"]: break
+                    try:
+                        proxies["behavior"].runBehavior(move)
+                        if not wait_safe(0.5): break
+                    except:
+                        pass
+
+                stop_music()
+                proxies["posture"].goToPosture("Stand", 0.5)
+
+            if not action_state["stop_flag"]: log_action_time("dance_show", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'squats':
+            set_action_active("10 Genoflexiuni", 52.83)
+            t_start = time.time()
+            play_music_file("squats")
+            proxies["posture"].goToPosture("Stand", 0.8)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+
+            for i in range(10):
+                if not wait_safe(0.1): break
+                proxies["posture"].goToPosture("Crouch", 1.0)
+                if not wait_safe(0.5): break
+                proxies["posture"].goToPosture("Stand", 1.0)
+                if not wait_safe(0.5): break
+
+            stop_music()
+            if not action_state["stop_flag"]: log_action_time("squats", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'guitar':
+            set_action_active("🎸 Concert Chitară", 20.0)
+            t_start = time.time()
+            play_music_file("guitar")
+
+            proxies["posture"].goToPosture("Stand", 0.5)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+            proxies["leds"].fadeRGB("FaceLeds", 1.0, 0.0, 0.0, 0.1)
+
+            left_names = ["LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll", "LWristYaw"]
+            left_angles = [-0.1, 0.2, -1.5, -0.6, -1.5]
+
+            proxies["motion"].setAngles(left_names, left_angles, 0.2)
+            proxies["motion"].setAngles(["RShoulderPitch", "RShoulderRoll", "RElbowYaw", "RElbowRoll"],
+                                        [0.8, 0.1, 1.5, 0.5], 0.2)
+
+            if not wait_safe(1.0):
+                stop_music();
+                set_action_idle();
+                return
+
+            t_end_loop = time.time() + 20.0
+
+            while time.time() < t_end_loop:
+                if action_state["stop_flag"]: break
+
+                proxies["motion"].setAngles(
+                    ["RElbowRoll", "HeadPitch"] + left_names,
+                    [0.8, 0.2] + left_angles,
+                    0.35
+                )
+                wait_safe(0.4)
+
+                proxies["motion"].setAngles(
+                    ["RElbowRoll", "HeadPitch"] + left_names,
+                    [0.3, -0.1] + left_angles,
+                    0.35
+                )
+                wait_safe(0.4)
+
+            stop_music()
+            proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
+            proxies["posture"].goToPosture("Stand", 0.5)
+
+            if not action_state["stop_flag"]: log_action_time("guitar", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'sax':
+            set_action_active("🎷 Saxofon Jazz", 22.5)
+            t_start = time.time()
+            play_music_file("sax")
+
+            proxies["posture"].goToPosture("Stand", 0.5)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.0, 1.0, 0.1)
+
+            names = ["LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll", "LWristYaw",
+                     "RShoulderPitch", "RShoulderRoll", "RElbowYaw", "RElbowRoll", "RWristYaw"]
+            angles = [0.5, 0.1, -0.5, -1.5, -1.5, 0.5, -0.1, 0.5, 1.5, 0.0]
+            proxies["motion"].setAngles(names, angles, 0.2)
+            if not wait_safe(1.5):
+                stop_music();
+                set_action_idle();
+                return
+
+            for i in range(6):
+                if action_state["stop_flag"]: break
+                proxies["motion"].setAngles(["HipRoll", "HeadRoll"], [0.20, -0.2], 0.08)
+                wait_safe(1.5)
+                proxies["motion"].setAngles(["HipRoll", "HeadRoll"], [-0.20, 0.2], 0.08)
+                wait_safe(1.5)
+
+            stop_music()
+            proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
+            proxies["posture"].goToPosture("Stand", 0.5)
+
+            if not action_state["stop_flag"]: log_action_time("sax", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'zombie':
+            # ZOMBIE: FIX 10 SECUNDE + MERS STANDARD (0.5)
+            set_action_active("🧟 Zombie Walk", 10.0)
+            t_start = time.time()
+            play_music_file("zombie")
+            proxies["posture"].goToPosture("Stand", 0.8)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+
+            # Brate
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-0.1, -0.1], 0.2)
+            proxies["motion"].setAngles(["LElbowRoll", "RElbowRoll"], [0.0, 0.0], 0.2)
+            proxies["motion"].setAngles(["LHand", "RHand"], [0.5, 0.5], 0.2)
+            wait_safe(1.5)
+
+            # Mers STABIL (0.5 viteza, ca la control manual)
+            proxies["motion"].moveToward(0.5, 0.0, 0.0)
+
+            # Tinem 10 secunde (re-setand bratele sa nu cada)
+            for i in range(10):
+                if action_state["stop_flag"]: break
+                proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-0.1, -0.1], 0.5)
+                wait_safe(1.0)
+
+            proxies["motion"].stopMove()
+            stop_music()
+            proxies["posture"].goToPosture("Stand", 0.5)
+
+            if not action_state["stop_flag"]: log_action_time("zombie", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'taichi':
+            set_action_active("🧘 Tai Chi Zen", 9.77)
+            t_start = time.time()
+            play_music_file("taichi")
+            proxies["posture"].goToPosture("Stand", 0.5)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-1.2, -1.2], 0.05)
+            proxies["motion"].setAngles(["LElbowRoll", "RElbowRoll"], [-0.1, 0.1], 0.05)
+            if not wait_safe(4.0): stop_music(); set_action_idle(); return
+
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [1.0, 1.0], 0.05)
+            if not wait_safe(4.0): stop_music(); set_action_idle(); return
+
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [0.0, 0.0], 0.05)
+            proxies["motion"].setAngles(["LShoulderRoll", "RShoulderRoll"], [1.3, -1.3], 0.05)
+            proxies["motion"].setAngles(["HeadYaw"], [0.5], 0.05)
+            if not wait_safe(4.0): stop_music(); set_action_idle(); return
+
+            proxies["motion"].setAngles(["LShoulderRoll", "RShoulderRoll"], [0.0, 0.0], 0.05)
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [1.5, 1.5], 0.05)
+            proxies["motion"].setAngles(["HeadYaw"], [0.0], 0.05)
+            wait_safe(4.0)
+
+            stop_music()
+            proxies["posture"].goToPosture("Stand", 0.5)
+
+            if not action_state["stop_flag"]: log_action_time("taichi", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'selfie':
+            set_action_active("📸 Selfie", 5)
+            t_start = time.time()
+            play_music_file("selfie")
+            proxies["posture"].goToPosture("Stand", 0.5)
+            proxies["tts"].say("Selfie!")
+            proxies["motion"].setAngles(["RShoulderPitch", "RShoulderRoll", "RElbowRoll", "RHand"],
+                                        [-0.5, -0.2, 1.5, 1.0], 0.2)
+            wait_safe(2.0)
+            proxies["tts"].say("Cheese!")
+            wait_safe(1.0)
+            stop_music()
+            proxies["posture"].goToPosture("Stand", 0.5)
+            set_action_idle()
+
+        elif act == 'disco':
+            set_action_active("✨ Disco", 8.03)
+            t_start = time.time()
+            play_music_file("disco")
+            if proxies["leds"]:
+                proxies["tts"].say("Party!")
+                for _ in range(20):
+                    if action_state["stop_flag"]: break
+                    r = random.random();
+                    g = random.random();
+                    b = random.random()
+                    proxies["leds"].fadeRGB("FaceLeds", r, g, b, 0.1)
+                    wait_safe(0.2)
+                proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
+
+            stop_music()
+            if not action_state["stop_flag"]: log_action_time("disco", time.time() - t_start)
+            set_action_idle()
+
+    except Exception as e:
+        print "Err action:", e
+        stop_music()
+        set_action_idle()
 
 
-# === FIX ORIENTARE CAP ===
-def update_head_orientation(turn_speed):
-    if not proxies["motion"]: return
+# --- ROUTES ---
 
-    # Logica simpla:
-    # Stanga (>0.1) -> +0.5 rad (Stanga)
-    # Dreapta (<-0.1) -> -0.5 rad (Dreapta)
-    # Centru -> 0.0 rad
-    target = 0.5 if turn_speed > 0.1 else (-0.5 if turn_speed < -0.1 else 0.0)
-
-    try:
-        # Am marit viteza la 0.3 pentru reactie rapida
-        proxies["motion"].setAngles(["HeadYaw"], [target], 0.3)
-    except:
-        pass
-
-
-# === API ===
 @app.route('/')
 def index(): return render_template('index.html')
 
@@ -417,7 +661,8 @@ def api_connect():
 
 @app.route('/api/disconnect', methods=['POST'])
 def api_disconnect():
-    global is_connected
+    global is_connected, voice_enabled
+    if voice_enabled: send_chat_command("stop"); voice_enabled = False
     if remote_mode: remote_transition_worker(False)
     is_connected = False
     return jsonify({'status': 'ok'})
@@ -425,8 +670,7 @@ def api_disconnect():
 
 @app.route('/api/update')
 def api_update():
-    bat, chg = 0, False
-    vol = 0
+    bat, chg, vol = 0, False, 0
     if is_connected:
         if proxies["memory"]:
             try:
@@ -440,11 +684,51 @@ def api_update():
                 vol = proxies["audio"].getOutputVolume()
             except:
                 pass
-    return jsonify({
-        'battery': bat, 'charging': chg, 'logs': chat_logs, 'voice_active': voice_enabled,
+
+    elapsed = 0
+    if action_state["active"]:
+        elapsed = time.time() - action_state["start_ts"]
+
+    response_data = {
+        'battery': bat, 'charging': chg,
+        'logs': chat_logs,
+        'voice_active': voice_enabled,
         'connected': is_connected, 'active_cam': "CAM", 'obs': obstacle_detected,
-        'remote': remote_mode, 'volume': vol
-    })
+        'remote': remote_mode, 'volume': vol,
+        'action': {
+            'active': action_state["active"],
+            'name': action_state["name"],
+            'duration': action_state["duration"],
+            'elapsed': elapsed
+        }
+    }
+    return jsonify(response_data)
+
+
+@app.route('/api/action', methods=['POST'])
+def api_action():
+    if action_state["active"]:
+        return jsonify({'status': 'busy', 'msg': 'Ruleaza deja o actiune!'})
+    threading.Thread(target=perform_action, args=(request.form.get('act'),)).start()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/stop_action', methods=['POST'])
+def api_stop_action():
+    if action_state["active"]:
+        action_state["stop_flag"] = True
+        if proxies["motion"]:
+            try:
+                proxies["motion"].stopMove()
+            except:
+                pass
+        if proxies["player"]:
+            try:
+                proxies["player"].stopAll()
+            except:
+                pass
+        return jsonify({'status': 'ok', 'msg': 'Oprire...'})
+    return jsonify({'status': 'ok', 'msg': 'Nimic de oprit.'})
 
 
 @app.route('/api/telemetry')
@@ -494,6 +778,13 @@ def api_toggle_protection():
     return jsonify({'status': 'ok'})
 
 
+@app.route('/api/toggle_tickle', methods=['POST'])
+def api_toggle_tickle():
+    global tickle_active
+    tickle_active = (request.form.get('state') == 'true')
+    return jsonify({'status': 'ok'})
+
+
 @app.route('/api/settings', methods=['POST'])
 def api_settings():
     global current_speed
@@ -508,16 +799,9 @@ def api_settings():
     elif t == 'vol':
         if proxies["audio"]:
             try:
-                proxies["audio"].setOutputVolume(v)
-                save_volume_to_file(v)
+                proxies["audio"].setOutputVolume(v); save_volume_to_file(v)
             except:
                 pass
-    return jsonify({'status': 'ok'})
-
-
-@app.route('/api/action', methods=['POST'])
-def api_action():
-    threading.Thread(target=perform_action, args=(request.form.get('act'),)).start()
     return jsonify({'status': 'ok'})
 
 
@@ -527,11 +811,27 @@ def api_say():
     return jsonify({'status': 'ok'})
 
 
+@app.route('/api/toggle_voice', methods=['POST'])
+def api_toggle_voice():
+    global voice_enabled
+    st = (request.form.get('state') == 'true')
+    cmd = "start" if st else "stop"
+    success = send_chat_command(cmd)
+    if success:
+        voice_enabled = st; return jsonify({'status': 'ok'})
+    else:
+        return jsonify({'status': 'error', 'msg': 'Eroare Chat Server'})
+
+
 @app.route('/api/switch_camera', methods=['POST'])
 def api_switch_camera():
     global active_camera_id
     active_camera_id = 1 - active_camera_id
     return jsonify({'status': 'ok', 'cam_id': active_camera_id})
+
+
+@app.route('/video_feed')
+def video_feed(): return Response(gen_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
 def gen_frames():
@@ -555,18 +855,13 @@ def gen_frames():
                 except:
                     handle = proxies["video"].subscribe(name, 1, 11, 15)
             img = proxies["video"].getImageRemote(handle)
-            if not img:
-                time.sleep(0.01)
-                continue
-            try:
-                from PIL import Image
+            if img:
+                from PIL import Image;
                 import io
                 pil = Image.frombytes("RGB", (img[0], img[1]), img[6])
-                buf = io.BytesIO()
+                buf = io.BytesIO();
                 pil.save(buf, format='JPEG', quality=20)
                 yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buf.getvalue() + b'\r\n')
-            except:
-                pass
             time.sleep(0.05)
     except:
         pass
@@ -575,10 +870,6 @@ def gen_frames():
             proxies["video"].unsubscribe(handle)
         except:
             pass
-
-
-@app.route('/video_feed')
-def video_feed(): return Response(gen_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
 if __name__ == '__main__':
