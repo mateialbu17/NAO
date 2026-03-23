@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NAO Control Panel</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=5">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=6">
 </head>
 <body>
     <div class="login-overlay" id="loginScreen">
@@ -155,19 +155,113 @@
         </div>
     </div>
 
+    <!-- ============================================================
+         TAB COMUNICARE — REDESENAT COMPLET
+    ============================================================ -->
     <div class="main full-col" id="chat">
-        <div class="card" style="height:100%; display:flex; flex-direction:column;">
-            <h2>Sinteză Vocală</h2>
-            <div class="chat-log" id="chatArea">
-                <div style="text-align:center; color:var(--text-muted); padding-top:120px; font-size:0.85rem;">Istoric gol</div>
+        <div class="chat-shell">
+
+            <!-- STANGA: panoul de conversatie -->
+            <div class="chat-panel">
+
+                <!-- Status bar NAO -->
+                <div class="nao-status-bar" id="naoStatusBar">
+                    <div class="nao-status-left">
+                        <div class="nao-avatar-sm">🤖</div>
+                        <div>
+                            <div class="nao-status-name">NAO</div>
+                            <div class="nao-status-state" id="naoStateLabel">Inactiv</div>
+                        </div>
+                    </div>
+                    <div class="nao-status-right">
+                        <!-- Indicator vizual stare -->
+                        <div class="state-indicator" id="stateIndicator">
+                            <div class="state-dot" id="stateDot"></div>
+                            <div class="waveform-bars" id="waveformBars">
+                                <span></span><span></span><span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <!-- Butoane control server -->
+                        <button class="chat-ctrl-btn start" id="btnChatStart" onclick="startNaoChat()">▶ Start</button>
+                        <button class="chat-ctrl-btn stop"  id="btnChatStop"  onclick="stopNaoChat()" style="display:none">■ Stop</button>
+                    </div>
+                </div>
+
+                <!-- Feed mesaje -->
+                <div class="chat-feed" id="chatFeed">
+                    <div class="chat-empty" id="chatEmpty">
+                        <div class="chat-empty-icon">🤖</div>
+                        <div>Apasă <strong>Start</strong> și vorbește cu NAO</div>
+                        <small>Robotul ascultă automat când termini de vorbit</small>
+                    </div>
+                </div>
+
+                <!-- Input TTS manual (pastreaza functionalitatea veche) -->
+                <div class="chat-input-row">
+                    <input type="text" id="ttsMsg" placeholder="Scrie un mesaj pentru NAO...">
+                    <button class="btn-send" onclick="say()">Trimite</button>
+                </div>
             </div>
-            <div style="display:flex; gap:10px; margin-top:auto;">
-                <input type="text" id="ttsMsg" placeholder="Mesaj de rostit...">
-                <button class="btn-act" style="width:100px; margin:0;" onclick="say()">Trimite</button>
+
+            <!-- DREAPTA: panou lateral info + TTS manual -->
+            <div class="chat-sidebar-panel">
+
+                <!-- Card stare detaliata -->
+                <div class="chat-info-card" id="chatStateCard">
+                    <div class="cic-label">STARE CURENTĂ</div>
+                    <div class="cic-state" id="cicState">IDLE</div>
+                    <div class="cic-desc" id="cicDesc">Serverul de voce nu este activ</div>
+                    <div class="cic-led-row">
+                        <div class="cic-led" id="ledListening" title="Ascultă">
+                            <div class="led-dot blue"></div>
+                            <span>Ascultă</span>
+                        </div>
+                        <div class="cic-led" id="ledProcessing" title="Procesează">
+                            <div class="led-dot purple"></div>
+                            <span>Procesează</span>
+                        </div>
+                        <div class="cic-led" id="ledSpeaking" title="Vorbește">
+                            <div class="led-dot green"></div>
+                            <span>Vorbește</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card statistici sesiune -->
+                <div class="chat-info-card">
+                    <div class="cic-label">SESIUNE</div>
+                    <div class="chat-stats">
+                        <div class="chat-stat">
+                            <div class="stat-val" id="statMsgs">0</div>
+                            <div class="stat-lbl">mesaje</div>
+                        </div>
+                        <div class="chat-stat">
+                            <div class="stat-val" id="statDur">0:00</div>
+                            <div class="stat-lbl">durată</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card threshold VAD -->
+                <div class="chat-info-card">
+                    <div class="cic-label">SENSIBILITATE MICROFON</div>
+                    <div style="display:flex; justify-content:space-between; margin:10px 0 4px; font-size:0.8rem;">
+                        <span style="color:var(--text-muted)">Prag VAD</span>
+                        <span id="threshVal" style="color:var(--primary); font-weight:600;">500</span>
+                    </div>
+                    <input type="range" min="100" max="1500" value="500" step="50" id="threshSlider" oninput="updateThreshold(this.value)">
+                    <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
+                        <span>Sensibil</span><span>Robust</span>
+                    </div>
+                </div>
+
+                <!-- Buton microfon vechi (compatibilitate) -->
+
             </div>
-            <button id="btnVoice" class="btn-act sec" style="margin-top:15px;" onclick="togVoice()">🎤 Microfon</button>
+
         </div>
     </div>
+    <!-- ============================================================ -->
 
     <div class="main full-col" id="adv">
         <div class="card">
@@ -193,8 +287,10 @@
         <button class="ap-stop-btn" onclick="stopAction()">⏹ STOP</button>
     </div>
 
-    <script src="{{ url_for('static', filename='script.js') }}?v=5"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=6"></script>
+
     <script>
+        /* ---- TICKLE ---- */
         let tickleState = false;
         function toggleTickle() {
             tickleState = !tickleState;
@@ -205,6 +301,156 @@
             let b = document.getElementById('btnTickle');
             if(tickleState) { b.innerText = "ACTIV"; b.classList.add('active'); }
             else { b.innerText = "OFF"; b.classList.remove('active'); }
+        }
+
+        /* ---- CHAT NAO SERVER ---- */
+        let chatPollInterval = null;
+        let chatActive = false;
+        let sessionStart = null;
+        let msgCount = 0;
+        let lastLogId = null;
+        let naoIp = '';   // se seteaza dupa conectare (din script.js ar trebui expus)
+
+        // IP-ul nu mai e necesar - toate requesturile merg prin Flask proxy
+
+        const STATE_CFG = {
+            'IDLE':       { label: 'Inactiv',     desc: 'Aștept comanda de start',      dot: 'idle',       wave: false },
+            'LISTENING':  { label: 'Ascultă...',  desc: 'Vorbește acum — te aud!',       dot: 'listening',  wave: true  },
+            'PROCESSING': { label: 'Procesează',  desc: 'Trimit la Gemini...',           dot: 'processing', wave: false },
+            'SPEAKING':   { label: 'Vorbește',    desc: 'NAO îți răspunde acum',         dot: 'speaking',   wave: false },
+        };
+
+        function applyState(state) {
+            const cfg = STATE_CFG[state] || STATE_CFG['IDLE'];
+
+            // Status bar
+            document.getElementById('naoStateLabel').textContent = cfg.label;
+
+            // Dot
+            const dot = document.getElementById('stateDot');
+            dot.className = 'state-dot ' + cfg.dot;
+
+            // Waveform
+            const wf = document.getElementById('waveformBars');
+            wf.className = cfg.wave ? 'waveform-bars active' : 'waveform-bars';
+
+            // Card lateral
+            document.getElementById('cicState').textContent = state;
+            document.getElementById('cicState').className = 'cic-state st-' + state.toLowerCase();
+            document.getElementById('cicDesc').textContent = cfg.desc;
+
+            // LED-uri laterale
+            ['ledListening','ledProcessing','ledSpeaking'].forEach(id => {
+                document.getElementById(id).classList.remove('led-active');
+            });
+            if (state === 'LISTENING')  document.getElementById('ledListening').classList.add('led-active');
+            if (state === 'PROCESSING') document.getElementById('ledProcessing').classList.add('led-active');
+            if (state === 'SPEAKING')   document.getElementById('ledSpeaking').classList.add('led-active');
+        }
+
+        function addChatMsg(who, text, isThinking) {
+            const feed = document.getElementById('chatFeed');
+            const empty = document.getElementById('chatEmpty');
+            if (empty) empty.remove();
+
+            const wrap = document.createElement('div');
+            wrap.className = 'chat-msg ' + (who === 'user' ? 'msg-user' : 'msg-nao');
+            if (isThinking) wrap.id = 'thinkingBubble';
+
+            if (who === 'nao') {
+                wrap.innerHTML = '<div class="msg-av">🤖</div>';
+            }
+
+            const bubble = document.createElement('div');
+            bubble.className = 'msg-bubble';
+
+            if (isThinking) {
+                bubble.innerHTML = '<span class="think-dot"></span><span class="think-dot"></span><span class="think-dot"></span>';
+            } else {
+                bubble.textContent = text;
+                const ts = document.createElement('div');
+                ts.className = 'msg-ts';
+                ts.textContent = new Date().toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'});
+                bubble.appendChild(ts);
+            }
+
+            wrap.appendChild(bubble);
+            feed.appendChild(wrap);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function removeThinking() {
+            const t = document.getElementById('thinkingBubble');
+            if (t) t.remove();
+        }
+
+        function updateSessionStats() {
+            document.getElementById('statMsgs').textContent = msgCount;
+            if (sessionStart) {
+                const secs = Math.floor((Date.now() - sessionStart) / 1000);
+                const m = Math.floor(secs / 60);
+                const s = secs % 60;
+                document.getElementById('statDur').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+            }
+        }
+
+        function pollNaoStatus() {
+            fetch('/api/chat/status')
+                .then(r => r.json())
+                .then(data => {
+                    applyState(data.state || 'IDLE');
+
+                    // Bubble "gandire" apare cand incepe procesarea
+                    if (data.state === 'PROCESSING' && !document.getElementById('thinkingBubble')) {
+                        addChatMsg('nao', '', true);
+                    }
+                    if (data.state !== 'PROCESSING') {
+                        removeThinking();
+                    }
+
+                    // Mesaj nou sosit
+                    if (data.log && data.log.id && data.log.id !== lastLogId) {
+                        lastLogId = data.log.id;
+                        removeThinking();
+                        if (data.log.user) { addChatMsg('user', data.log.user); msgCount++; }
+                        if (data.log.msg)  { addChatMsg('nao',  data.log.msg);  msgCount++; }
+                        updateSessionStats();
+                    }
+                })
+                .catch(() => {
+                    // Serverul nu e accesibil — nu facem nimic zgomotos
+                });
+        }
+
+        function startNaoChat() {
+            fetch('/api/chat/start')
+                .then(() => {
+                    chatActive = true;
+                    sessionStart = Date.now();
+                    msgCount = 0;
+                    lastLogId = null;
+                    document.getElementById('btnChatStart').style.display = 'none';
+                    document.getElementById('btnChatStop').style.display = 'inline-flex';
+                    applyState('LISTENING');
+                    chatPollInterval = setInterval(pollNaoStatus, 800);
+                    setInterval(updateSessionStats, 1000);
+                })
+                .catch(() => alert('Nu pot contacta Flask-ul. Verifica serverul.'));
+        }
+
+        function stopNaoChat() {
+            fetch('/api/chat/stop').catch(() => {});
+            chatActive = false;
+            clearInterval(chatPollInterval);
+            chatPollInterval = null;
+            document.getElementById('btnChatStart').style.display = 'inline-flex';
+            document.getElementById('btnChatStop').style.display = 'none';
+            applyState('IDLE');
+        }
+
+        function updateThreshold(val) {
+            document.getElementById('threshVal').textContent = val;
+            fetch('/api/chat/threshold?val=' + val).catch(() => {});
         }
     </script>
 </body>

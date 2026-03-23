@@ -31,6 +31,8 @@ PROTECTION_THRESHOLD = 0.35
 VOLUME_FILE = "last_volume.txt"
 TIMINGS_FILE = "behavior_timings.json"
 
+
+
 JOINT_NAMES = [
     "HeadYaw", "HeadPitch",
     "LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll",
@@ -821,6 +823,37 @@ def api_toggle_voice():
         voice_enabled = st; return jsonify({'status': 'ok'})
     else:
         return jsonify({'status': 'error', 'msg': 'Eroare Chat Server'})
+
+@app.route('/api/chat/start')
+def chat_start():
+    ok = send_chat_command("start")
+    return jsonify({'status': 'ok' if ok else 'error'})
+
+@app.route('/api/chat/stop')
+def chat_stop():
+    send_chat_command("stop")
+    return jsonify({'status': 'ok'})
+
+@app.route('/api/chat/status')
+def chat_status():
+    if not robot_ip:
+        return jsonify({'active': False, 'state': 'IDLE', 'log': {}})
+    try:
+        url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
+        resp = urllib2.urlopen(url, timeout=2)
+        return jsonify(json.loads(resp.read()))
+    except:
+        return jsonify({'active': False, 'state': 'IDLE', 'log': {}})
+
+@app.route('/api/chat/threshold')
+def chat_threshold():
+    val = request.args.get('val', 500)
+    if robot_ip:
+        try:
+            urllib2.urlopen("http://%s:%s/set_threshold?val=%s" % (robot_ip, CHAT_SERVER_PORT, val), timeout=2)
+        except:
+            pass
+    return jsonify({'status': 'ok'})
 
 
 @app.route('/api/switch_camera', methods=['POST'])

@@ -29,6 +29,7 @@ function connect() {
     fetch('/api/connect', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'ip='+ip})
     .then(r=>r.json()).then(d=>{
         if(d.status=='ok') {
+            localStorage.setItem('nao_ip', ip); // salvam IP-ul pentru chat server
             document.getElementById('loginScreen').style.opacity = '0';
             setTimeout(() => { document.getElementById('loginScreen').style.display = 'none'; }, 500);
             startPolling(); startCam(); startHeartbeat(); startUIUpdate();
@@ -113,7 +114,7 @@ function updateActionPopup(actionData) {
         currentAction = {
             active: true,
             duration: actionData.duration,
-            elapsed: actionData.elapsed // Primim timpul direct de la server
+            elapsed: actionData.elapsed
         };
         document.getElementById('apTitle').innerText = actionData.name;
         popup.classList.add('visible');
@@ -124,17 +125,13 @@ function updateActionPopup(actionData) {
 }
 
 function startUIUpdate() {
-    // Animatie fluida locala
     setInterval(() => {
         if(currentAction.active) {
-            // Estimam progresul (serverul trimite o data pe secunda, noi interpolam)
             currentAction.elapsed += 0.1;
             if(currentAction.elapsed > currentAction.duration) currentAction.elapsed = currentAction.duration;
-
             let progress = (currentAction.elapsed / currentAction.duration) * 100;
             if(progress > 100) progress = 100;
             document.getElementById('apBar').style.width = progress + "%";
-
             let secondsLeft = Math.max(0, Math.ceil(currentAction.duration - currentAction.elapsed));
             let m = Math.floor(secondsLeft / 60);
             let s = secondsLeft % 60;

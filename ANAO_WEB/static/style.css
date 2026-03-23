@@ -80,14 +80,10 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16p
 .btn-remote-on { background: var(--success); color: white; }
 .event-btn-main { height: 100px; font-size: 1.2rem; background: linear-gradient(135deg, #f59e0b, #d97706); margin-bottom: 25px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
-/* LOGIN & CHAT & DIAG */
+/* LOGIN & DIAG */
 .login-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background: var(--bg); display:flex; align-items:center; justify-content:center; z-index:100; }
 .login-card { background: var(--card); padding: 40px; border-radius: 12px; width: 350px; border: 1px solid var(--border); text-align: center; }
 .hist-item { padding: 8px; background: #2c3036; margin: 5px 0; border-radius: 4px; cursor: pointer; color: var(--text-muted); }
-.chat-log { height: 350px; overflow-y: auto; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 6px; padding: 15px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-.msg { padding: 8px 12px; border-radius: 6px; max-width: 85%; }
-.msg.TU { align-self: flex-end; background: var(--primary); color: white; }
-.msg.NAO { align-self: flex-start; background: #2c3036; color: var(--text-main); }
 input[type="text"] { width: 100%; padding: 12px; background: #2c3036; border: 1px solid var(--border); color: white; border-radius: 6px; }
 .diag-container { position: relative; width: 100%; max-width: 300px; margin: 0 auto; }
 .diag-img { width: 100%; display: block; opacity: 0.8; }
@@ -109,53 +105,368 @@ input[type="text"] { width: 100%; padding: 12px; background: #2c3036; border: 1p
 .fun-col-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); display: flex; flex-direction: column; gap: 10px; }
 .fun-col-card h2 { text-align: center; margin-bottom: 15px; font-size: 1.1rem; color: white; border-bottom: 1px solid var(--border); padding-bottom: 10px; text-transform: uppercase; }
 
-/* === POPUP TIMELINE (CENTERED FIX) === */
+/* === POPUP TIMELINE === */
 .action-popup {
-    position: fixed;
-    bottom: 30px;
-    left: 50%;
-    transform: translate(-50%, 150%); /* Start ascuns jos */
-    width: 90%;
-    max-width: 500px; /* Mai compact */
-    background: rgba(30, 41, 59, 0.95);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 50px;
-    padding: 15px 25px;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
-    z-index: 9999;
-    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); /* Efect de bounce la aparitie */
+    position: fixed; bottom: 30px; left: 50%;
+    transform: translate(-50%, 150%);
+    width: 90%; max-width: 500px;
+    background: rgba(30, 41, 59, 0.95); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 50px;
+    padding: 15px 25px; display: flex; align-items: center; gap: 15px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6); z-index: 9999;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
-.action-popup.visible {
-    transform: translate(-50%, 0); /* Centrat perfect */
-}
-
+.action-popup.visible { transform: translate(-50%, 0); }
 .ap-icon { font-size: 1.5rem; animation: pulse 2s infinite; }
 @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
-
 .ap-content { flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .ap-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: #e2e8f0; }
 #apTime { font-family: monospace; color: var(--primary); }
-
 .ap-progress-bg { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; }
 .ap-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), #6366f1); border-radius: 10px; transition: width 0.1s linear; }
-
-.ap-stop-btn {
-    background: rgba(239, 68, 68, 0.15);
-    color: var(--danger);
-    border: 1px solid var(--danger);
-    border-radius: 30px;
-    padding: 8px 18px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: 0.2s;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
+.ap-stop-btn { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid var(--danger); border-radius: 30px; padding: 8px 18px; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 0.8rem; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.5px; }
 .ap-stop-btn:hover { background: var(--danger); color: white; }
+
+
+/* =================================================================
+   CHAT — SECTIUNEA COMUNICARE (stiluri noi)
+================================================================= */
+
+/* Layout principal */
+#chat.main.active {
+    display: grid !important;
+    grid-template-columns: 1fr 300px;
+    gap: 20px;
+    max-width: 1200px;
+    height: calc(100vh - 50px);
+    padding: 20px 25px;
+}
+
+.chat-shell {
+    display: contents; /* copiii sai devin direct in grid-ul parintelui */
+}
+
+/* Panoul stanga — conversatia */
+.chat-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: calc(100vh - 90px);
+}
+
+/* Status bar de sus */
+.nao-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,0,0,0.2);
+    flex-shrink: 0;
+}
+
+.nao-status-left { display: flex; align-items: center; gap: 10px; }
+
+.nao-avatar-sm {
+    width: 34px; height: 34px;
+    background: rgba(14,165,233,0.15);
+    border: 1px solid rgba(14,165,233,0.3);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+}
+
+.nao-status-name { font-weight: 600; font-size: 0.9rem; color: var(--text-main); line-height: 1; }
+.nao-status-state { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+.nao-status-right { display: flex; align-items: center; gap: 10px; }
+
+/* Indicator stare (dot + waveform) */
+.state-indicator { display: flex; align-items: center; gap: 6px; }
+
+.state-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #555;
+    transition: background 0.3s;
+    flex-shrink: 0;
+}
+.state-dot.idle       { background: #555; }
+.state-dot.listening  { background: #0ea5e9; animation: dot-pulse 1s infinite; }
+.state-dot.processing { background: #8b5cf6; animation: dot-pulse 0.8s infinite; }
+.state-dot.speaking   { background: #10b981; animation: dot-pulse 1.2s infinite; }
+
+@keyframes dot-pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+/* Waveform animata */
+.waveform-bars { display: flex; align-items: center; gap: 2px; height: 16px; }
+.waveform-bars span {
+    display: block; width: 3px; border-radius: 2px;
+    background: #0ea5e9; height: 4px; transition: height 0.1s;
+}
+.waveform-bars.active span:nth-child(1) { animation: wb 0.7s 0.0s infinite; }
+.waveform-bars.active span:nth-child(2) { animation: wb 0.7s 0.1s infinite; }
+.waveform-bars.active span:nth-child(3) { animation: wb 0.7s 0.2s infinite; }
+.waveform-bars.active span:nth-child(4) { animation: wb 0.7s 0.15s infinite; }
+.waveform-bars.active span:nth-child(5) { animation: wb 0.7s 0.05s infinite; }
+@keyframes wb { 0%,100%{height:3px} 50%{height:14px} }
+
+/* Butoane control chat */
+.chat-ctrl-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: 0.2s;
+}
+.chat-ctrl-btn.start {
+    background: rgba(16,185,129,0.1);
+    color: var(--success);
+    border-color: var(--success);
+}
+.chat-ctrl-btn.start:hover { background: var(--success); color: white; }
+.chat-ctrl-btn.stop {
+    background: rgba(239,68,68,0.1);
+    color: var(--danger);
+    border-color: var(--danger);
+}
+.chat-ctrl-btn.stop:hover { background: var(--danger); color: white; }
+
+/* Feed de mesaje */
+.chat-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.chat-feed::-webkit-scrollbar { width: 4px; }
+.chat-feed::-webkit-scrollbar-thumb { background: #343a40; border-radius: 2px; }
+
+/* Empty state */
+.chat-empty {
+    margin: auto;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 40px 20px;
+}
+.chat-empty-icon { font-size: 2.5rem; opacity: 0.4; }
+.chat-empty small { font-size: 0.78rem; opacity: 0.6; }
+
+/* Mesaje */
+.chat-msg {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    max-width: 80%;
+    animation: msgIn 0.2s ease-out;
+}
+@keyframes msgIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: translateY(0); } }
+
+.chat-msg.msg-user { align-self: flex-end; flex-direction: row-reverse; }
+.chat-msg.msg-nao  { align-self: flex-start; }
+
+.msg-av {
+    width: 28px; height: 28px;
+    background: rgba(14,165,233,0.1);
+    border: 1px solid rgba(14,165,233,0.2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.msg-bubble {
+    padding: 9px 13px;
+    border-radius: 12px;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    position: relative;
+    max-width: 100%;
+    word-break: break-word;
+}
+
+.msg-user .msg-bubble {
+    background: var(--primary);
+    color: white;
+    border-bottom-right-radius: 3px;
+}
+.msg-nao .msg-bubble {
+    background: #2c3036;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 3px;
+}
+
+.msg-ts {
+    font-size: 0.68rem;
+    opacity: 0.5;
+    margin-top: 4px;
+    text-align: right;
+}
+.msg-user .msg-ts { color: rgba(255,255,255,0.7); }
+.msg-nao  .msg-ts { color: var(--text-muted); }
+
+/* Bubble "gandire" cu puncte */
+.think-dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    animation: think 1.2s infinite;
+    margin: 0 2px;
+}
+.think-dot:nth-child(2) { animation-delay: 0.2s; }
+.think-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes think { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+/* Input row de jos */
+.chat-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    background: rgba(0,0,0,0.15);
+    flex-shrink: 0;
+}
+.chat-input-row input {
+    flex: 1;
+    padding: 9px 12px;
+    background: #1a1d21;
+    border: 1px solid var(--border);
+    color: white;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    margin: 0;
+    width: auto;
+}
+.chat-input-row input:focus { outline: none; border-color: var(--primary); }
+
+.btn-send {
+    padding: 9px 18px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.2s;
+}
+.btn-send:hover { background: var(--primary-dark); }
+
+/* Panoul lateral dreapta */
+.chat-sidebar-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: calc(100vh - 90px);
+    overflow-y: auto;
+}
+.chat-sidebar-panel::-webkit-scrollbar { width: 4px; }
+
+/* Card info */
+.chat-info-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.cic-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.cic-state {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+    transition: color 0.3s;
+}
+.cic-state.st-idle       { color: #555; }
+.cic-state.st-listening  { color: #0ea5e9; }
+.cic-state.st-processing { color: #8b5cf6; }
+.cic-state.st-speaking   { color: #10b981; }
+
+.cic-desc { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 14px; }
+
+/* LED row */
+.cic-led-row { display: flex; gap: 8px; }
+
+.cic-led {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(0,0,0,0.15);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    transition: 0.3s;
+}
+
+.cic-led.led-active { border-color: currentColor; background: rgba(255,255,255,0.05); }
+.cic-led.led-active span { color: var(--text-main); }
+
+.led-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #333;
+    transition: 0.3s;
+}
+.led-dot.blue   { background: #333; }
+.led-dot.purple { background: #333; }
+.led-dot.green  { background: #333; }
+
+#ledListening.led-active  .led-dot.blue   { background: #0ea5e9; box-shadow: 0 0 6px #0ea5e9; }
+#ledProcessing.led-active .led-dot.purple { background: #8b5cf6; box-shadow: 0 0 6px #8b5cf6; }
+#ledSpeaking.led-active   .led-dot.green  { background: #10b981; box-shadow: 0 0 6px #10b981; }
+
+/* Stats sesiune */
+.chat-stats { display: flex; gap: 10px; }
+.chat-stat {
+    flex: 1;
+    background: rgba(0,0,0,0.2);
+    border-radius: 6px;
+    padding: 10px 8px;
+    text-align: center;
+}
+.stat-val { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+.stat-lbl { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+/* Slider threshold fara margin default */
+.chat-info-card input[type="range"] { margin: 6px 0 2px; }
+
+/* Responsive chat */
+@media (max-width: 900px) {
+    #chat.main.active {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+    .chat-panel { height: 70vh; }
+    .chat-sidebar-panel { height: auto; }
+}
