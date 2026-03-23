@@ -401,12 +401,12 @@ def perform_action(act):
     try:
         # --- BASIC ---
         if act == 'stand':
-            set_action_active("Ridicare", 3)
+            set_action_active("Ridicare", 12)
             proxies["posture"].goToPosture("Stand", 0.5)
             set_action_idle()
 
         elif act == 'sit':
-            set_action_active("Așezare", 3)
+            set_action_active("Așezare", 12)
             proxies["posture"].goToPosture("Sit", 0.5)
             proxies["motion"].rest()
             set_action_idle()
@@ -424,7 +424,7 @@ def perform_action(act):
         # --- FUN BEHAVIORS ---
 
         elif act == 'dance_show':
-            set_action_active("Show Dans", 12.5)
+            set_action_active("Show Dans", 13)
             t_start = time.time()
             if proxies["motion"] and proxies["behavior"]:
                 proxies["motion"].stopMove()
@@ -574,7 +574,7 @@ def perform_action(act):
             set_action_idle()
 
         elif act == 'taichi':
-            set_action_active("🧘 Tai Chi Zen", 9.77)
+            set_action_active("🧘 Tai Chi Zen", 21)
             t_start = time.time()
             play_music_file("taichi")
             proxies["posture"].goToPosture("Stand", 0.5)
