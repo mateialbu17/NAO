@@ -319,9 +319,18 @@
             'PROCESSING': { label: 'Procesează',  desc: 'Trimit la Gemini...',           dot: 'processing', wave: false },
             'SPEAKING':   { label: 'Vorbește',    desc: 'NAO îți răspunde acum',         dot: 'speaking',   wave: false },
         };
-
+let lastLedState = '';
         function applyState(state) {
+            if (state !== lastLedState) {
+        lastLedState = state;
+        fetch('/api/leds/state', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'state=' + state.toLowerCase()
+        }).catch(() => {});
+    }
             const cfg = STATE_CFG[state] || STATE_CFG['IDLE'];
+
 
             // Status bar
             document.getElementById('naoStateLabel').textContent = cfg.label;

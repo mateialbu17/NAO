@@ -237,12 +237,22 @@ def tickle_monitor_loop():
                 m = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Middle/Sensor/Value")
                 r = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Rear/Sensor/Value")
                 if (f > 0.5 or m > 0.5 or r > 0.5) and not laughing:
-                    laughing = True
-                    threading.Thread(target=send_google_tts_command, args=("Hi hi hi, gata!",)).start()
-                    if proxies["behavior"]: proxies["behavior"].startBehavior(
-                        "animations/Stand/Emotions/Positive/Laugh_1")
-                    time.sleep(4.0)
-                    laughing = False
+                    chat_busy = False
+                    try:
+                        url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
+                        resp = urllib2.urlopen(url, timeout=1)
+                        state = json.loads(resp.read()).get("state", "IDLE")
+                        if state in ("LISTENING", "PROCESSING", "SPEAKING"):
+                            chat_busy = True
+                    except:
+                        pass
+
+                    if not chat_busy:
+                        laughing = True
+                        if proxies["behavior"]:
+                            proxies["behavior"].startBehavior("animations/Stand/Emotions/Positive/Laugh_1")
+                        time.sleep(4.0)
+                        laughing = False
             except:
                 pass
         time.sleep(0.2)
@@ -826,6 +836,11 @@ def api_toggle_voice():
 
 @app.route('/api/chat/start')
 def chat_start():
+    global voice_enabled
+    # Oprim vechiul sistem vocal daca era activ
+    if voice_enabled:
+        send_chat_command("stop")
+        voice_enabled = False
     ok = send_chat_command("start")
     return jsonify({'status': 'ok' if ok else 'error'})
 
@@ -865,6 +880,26 @@ def api_switch_camera():
 
 @app.route('/video_feed')
 def video_feed(): return Response(gen_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+
+
+@app.route('/api/leds/state', methods=['POST'])
+def set_led_state():
+    state = request.form.get('state')
+    if not is_connected or not proxies["leds"]:
+        return jsonify({'status': 'err'})
+    try:
+        if state == 'listening':
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.5, 1.0, 0.1)   # albastru
+        elif state == 'processing':
+            proxies["leds"].fadeRGB("FaceLeds", 0.55, 0.0, 0.55, 0.1)  # mov
+        elif state == 'speaking':
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 1.0, 0.0, 0.1)   # verde
+        elif state == 'idle':
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.0, 0.0, 0.5)   # off
+        return jsonify({'status': 'ok'})
+    except Exception as e:
+        print "LED err:", e
+        return jsonify({'status': 'err'})
 
 
 def gen_frames():
