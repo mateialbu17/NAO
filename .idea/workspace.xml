@@ -4,12 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="3c6d2457-a01e-4968-badb-42a2dc4c5dce" name="Changes" comment="V3 cu functie de voce imbunatatita">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/app.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" afterDir="false" />
-    </list>
+    <list default="true" id="3c6d2457-a01e-4968-badb-42a2dc4c5dce" name="Changes" comment="V3 cu rom+eng" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -158,13 +153,22 @@
       <option name="project" value="LOCAL" />
       <updated>1776343190366</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="V3 cu rom+eng">
+      <option name="closed" value="true" />
+      <created>1779179413284</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1779179413284</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="V2 Functional cu aspect nou" />
     <MESSAGE value="V3 Functional cu aspect nou" />
     <MESSAGE value="V3 cu functie de voce imbunatatita" />
-    <option name="LAST_COMMIT_MESSAGE" value="V3 cu functie de voce imbunatatita" />
+    <MESSAGE value="V3 cu rom+eng" />
+    <option name="LAST_COMMIT_MESSAGE" value="V3 cu rom+eng" />
   </component>
 </project>
