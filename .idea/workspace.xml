@@ -7,9 +7,7 @@
     <list default="true" id="3c6d2457-a01e-4968-badb-42a2dc4c5dce" name="Changes" comment="V3 cu functie de voce imbunatatita">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/app.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/behavior_timings.json" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/behavior_timings.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -152,7 +150,15 @@
       <option name="project" value="LOCAL" />
       <updated>1774267937590</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="V3 cu functie de voce imbunatatita">
+      <option name="closed" value="true" />
+      <created>1776343190366</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1776343190366</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">

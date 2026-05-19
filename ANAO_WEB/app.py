@@ -870,6 +870,17 @@ def chat_threshold():
             pass
     return jsonify({'status': 'ok'})
 
+# --- NOU: Language switcher ---
+@app.route('/api/chat/language')
+def chat_language():
+    lang = request.args.get('lang', 'RO')
+    if robot_ip:
+        try:
+            urllib2.urlopen("http://%s:%s/set_language?lang=%s" % (robot_ip, CHAT_SERVER_PORT, lang), timeout=2)
+        except:
+            pass
+    return jsonify({'status': 'ok'})
+
 
 @app.route('/api/switch_camera', methods=['POST'])
 def api_switch_camera():

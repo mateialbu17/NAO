@@ -6,6 +6,39 @@
     <title>NAO Control Panel</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=6">
+    <style>
+        /* --- LANGUAGE SWITCHER --- */
+        .lang-switcher {
+            display: flex;
+            gap: 3px;
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 3px;
+            border: 1px solid var(--border);
+            margin-right: 8px;
+        }
+        .lang-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.06em;
+            font-family: inherit;
+        }
+        .lang-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        .lang-btn:hover:not(.active) {
+            color: white;
+            background: rgba(255,255,255,0.08);
+        }
+    </style>
 </head>
 <body>
     <div class="login-overlay" id="loginScreen">
@@ -181,6 +214,13 @@
                                 <span></span><span></span><span></span><span></span><span></span>
                             </div>
                         </div>
+
+                        <!-- Language Switcher — inainte de butoanele Start/Stop -->
+                        <div class="lang-switcher" id="langSwitcher">
+                            <button class="lang-btn active" id="langRO" onclick="setLanguage('RO')">RO</button>
+                            <button class="lang-btn" id="langEN" onclick="setLanguage('EN')">EN</button>
+                        </div>
+
                         <!-- Butoane control server -->
                         <button class="chat-ctrl-btn start" id="btnChatStart" onclick="startNaoChat()">▶ Start</button>
                         <button class="chat-ctrl-btn stop"  id="btnChatStop"  onclick="stopNaoChat()" style="display:none">■ Stop</button>
@@ -255,8 +295,6 @@
                     </div>
                 </div>
 
-                <!-- Buton microfon vechi (compatibilitate) -->
-
             </div>
 
         </div>
@@ -303,15 +341,23 @@
             else { b.innerText = "OFF"; b.classList.remove('active'); }
         }
 
+        /* ---- LANGUAGE SWITCHER ---- */
+        let currentLang = 'RO';
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.getElementById('langRO').classList.toggle('active', lang === 'RO');
+            document.getElementById('langEN').classList.toggle('active', lang === 'EN');
+            fetch('/api/chat/language?lang=' + lang).catch(() => {});
+        }
+
         /* ---- CHAT NAO SERVER ---- */
         let chatPollInterval = null;
         let chatActive = false;
         let sessionStart = null;
         let msgCount = 0;
         let lastLogId = null;
-        let naoIp = '';   // se seteaza dupa conectare (din script.js ar trebui expus)
-
-        // IP-ul nu mai e necesar - toate requesturile merg prin Flask proxy
+        let naoIp = '';
 
         const STATE_CFG = {
             'IDLE':       { label: 'Inactiv',     desc: 'Aștept comanda de start',      dot: 'idle',       wave: false },
@@ -319,36 +365,31 @@
             'PROCESSING': { label: 'Procesează',  desc: 'Trimit la Gemini...',           dot: 'processing', wave: false },
             'SPEAKING':   { label: 'Vorbește',    desc: 'NAO îți răspunde acum',         dot: 'speaking',   wave: false },
         };
-let lastLedState = '';
+
+        let lastLedState = '';
         function applyState(state) {
             if (state !== lastLedState) {
-        lastLedState = state;
-        fetch('/api/leds/state', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-            body: 'state=' + state.toLowerCase()
-        }).catch(() => {});
-    }
+                lastLedState = state;
+                fetch('/api/leds/state', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'state=' + state.toLowerCase()
+                }).catch(() => {});
+            }
             const cfg = STATE_CFG[state] || STATE_CFG['IDLE'];
 
-
-            // Status bar
             document.getElementById('naoStateLabel').textContent = cfg.label;
 
-            // Dot
             const dot = document.getElementById('stateDot');
             dot.className = 'state-dot ' + cfg.dot;
 
-            // Waveform
             const wf = document.getElementById('waveformBars');
             wf.className = cfg.wave ? 'waveform-bars active' : 'waveform-bars';
 
-            // Card lateral
             document.getElementById('cicState').textContent = state;
             document.getElementById('cicState').className = 'cic-state st-' + state.toLowerCase();
             document.getElementById('cicDesc').textContent = cfg.desc;
 
-            // LED-uri laterale
             ['ledListening','ledProcessing','ledSpeaking'].forEach(id => {
                 document.getElementById(id).classList.remove('led-active');
             });
@@ -409,7 +450,6 @@ let lastLedState = '';
                 .then(data => {
                     applyState(data.state || 'IDLE');
 
-                    // Bubble "gandire" apare cand incepe procesarea
                     if (data.state === 'PROCESSING' && !document.getElementById('thinkingBubble')) {
                         addChatMsg('nao', '', true);
                     }
@@ -417,7 +457,6 @@ let lastLedState = '';
                         removeThinking();
                     }
 
-                    // Mesaj nou sosit
                     if (data.log && data.log.id && data.log.id !== lastLogId) {
                         lastLogId = data.log.id;
                         removeThinking();
@@ -426,9 +465,7 @@ let lastLedState = '';
                         updateSessionStats();
                     }
                 })
-                .catch(() => {
-                    // Serverul nu e accesibil — nu facem nimic zgomotos
-                });
+                .catch(() => {});
         }
 
         function startNaoChat() {
