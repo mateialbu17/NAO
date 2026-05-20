@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# NAO WEB COMMANDER v74.0 - STABLE ZOMBIE WALK
+# NAO WEB COMMANDER v76.0 - HIGH PERFORMANCE & NO DELAY
 
 from flask import Flask, render_template, Response, request, jsonify
 import time
@@ -12,7 +12,53 @@ import json
 import urllib
 import urllib2
 
-# --- CONFIGURARI AUDIO ---
+# ============================================================
+# MODUL LOGGING & MANAGEMENT SESIUNI
+# ============================================================
+import logging
+import traceback
+from logging.handlers import RotatingFileHandler
+
+LOG_FILE = "nao_debug.log"
+
+logger = logging.getLogger("NAO")
+logger.setLevel(logging.DEBUG)
+
+handler = RotatingFileHandler(LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8")
+handler.setLevel(logging.DEBUG)
+
+formatter = logging.Formatter(
+    "%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S"
+)
+handler.setFormatter(formatter)
+logger.addHandler(handler)
+
+console_handler = logging.StreamHandler()
+console_handler.setLevel(logging.INFO)
+console_handler.setFormatter(formatter)
+logger.addHandler(console_handler)
+
+
+def log(msg, level="INFO"):
+    if level == "DEBUG":
+        logger.debug(msg)
+    elif level == "WARN":
+        logger.warning(msg)
+    elif level == "ERROR":
+        logger.error(msg)
+    else:
+        logger.info(msg)
+
+
+def log_exception(context, e):
+    logger.error("[EXCEPTIE] %s: %s" % (context, str(e)))
+    logger.error(traceback.format_exc())
+
+
+# ============================================================
+# CONFIGURARI SI VARIABILE GLOBALE
+# ============================================================
 AUDIO_FILES = {
     "guitar": "/home/nao/guitar.mp3",
     "sax": "/home/nao/sax.mp3",
@@ -24,14 +70,11 @@ AUDIO_FILES = {
     "selfie": "/home/nao/camera.mp3"
 }
 
-# --- ALTE CONFIGURARI ---
 CHAT_SERVER_PORT = 8085
 SONAR_OFFSET = 0.06
 PROTECTION_THRESHOLD = 0.35
 VOLUME_FILE = "last_volume.txt"
 TIMINGS_FILE = "behavior_timings.json"
-
-
 
 JOINT_NAMES = [
     "HeadYaw", "HeadPitch",
@@ -59,8 +102,8 @@ app = Flask(__name__)
 proxies = {
     "motion": None, "tts": None, "video": None, "memory": None,
     "audio": None, "leds": None, "behavior": None, "posture": None,
-    "system": None, "sonar": None, "player": None,
-    "life": None
+    "system": None, "sonar": None, "player": None, "life": None,
+    "dialog": None, "asr": None
 }
 
 robot_ip = ""
@@ -68,7 +111,6 @@ is_connected = False
 NAO_PORT = 9559
 IP_HISTORY_FILE = "robot_history.txt"
 
-# State
 control_lock = threading.Lock()
 last_command_time = 0
 current_move_cmd = {"x": 0.0, "y": 0.0, "t": 0.0}
@@ -81,7 +123,6 @@ current_speed = 0.5
 obstacle_detected = False
 active_camera_id = 0
 
-# --- ACTION STATE ---
 action_state = {
     "active": False,
     "name": "",
@@ -95,23 +136,510 @@ chat_logs = []
 tickle_active = False
 
 
-# --- FUNCTII AJUTATOARE ---
+# ============================================================
+# FUNCTII CHEIE OPTIMIZATE
+# ============================================================
 
+def connect_robot(ip):
+    global proxies, robot_ip, is_connected, voice_enabled
+    if not NAOQI_AVAILABLE:
+        log("NAOQI SDK lipsa", "ERROR")
+        return False, "NAOQI SDK lipsa."
+
+    ip = str(ip).strip().replace("http://", "").replace("/", "")
+    log("\n" + "=" * 60 + "\n=== START SESIUNE NOUA DE CONECTARE la IP: %s ===\n" % ip + "=" * 60)
+
+    try:
+        proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+        name = proxies["system"].robotName()
+        log("Robot identificat: %s" % str(name))
+
+        proxies["motion"] = ALProxy("ALMotion", ip, NAO_PORT)
+        proxies["posture"] = ALProxy("ALRobotPosture", ip, NAO_PORT)
+        proxies["tts"] = ALProxy("ALTextToSpeech", ip, NAO_PORT)
+        proxies["video"] = ALProxy("ALVideoDevice", ip, NAO_PORT)
+        proxies["memory"] = ALProxy("ALMemory", ip, NAO_PORT)
+        proxies["behavior"] = ALProxy("ALBehaviorManager", ip, NAO_PORT)
+        proxies["leds"] = ALProxy("ALLeds", ip, NAO_PORT)
+        proxies["audio"] = ALProxy("ALAudioDevice", ip, NAO_PORT)
+        log("Proxy-uri de baza OK")
+
+        try:
+            proxies["player"] = ALProxy("ALAudioPlayer", ip, NAO_PORT)
+        except Exception as e:
+            log("ALAudioPlayer indisponibil: %s" % str(e), "WARN")
+
+        try:
+            proxies["life"] = ALProxy("ALAutonomousLife", ip, NAO_PORT)
+            log("ALAutonomousLife OK — stare: %s" % proxies["life"].getState())
+        except Exception as e:
+            log("ALAutonomousLife indisponibil: %s" % str(e), "WARN")
+
+        try:
+            proxies["sonar"] = ALProxy("ALSonar", ip, NAO_PORT)
+        except Exception as e:
+            log("ALSonar indisponibil: %s" % str(e), "WARN")
+
+        # OPRIREA COMPLETĂ A SISTEMELOR DE COMUNICARE NATURALE PENTRU A LĂSA LOC GEMINI
+        try:
+            proxies["dialog"] = ALProxy("ALDialog", ip, NAO_PORT)
+            proxies["dialog"].closeDialog()
+            log("ALDialog nativ oprit pentru a preveni interferentele.")
+        except:
+            pass
+
+        try:
+            proxies["asr"] = ALProxy("ALSpeechRecognition", ip, NAO_PORT)
+            proxies["asr"].pause(True)
+            log("ALSpeechRecognition nativ pus pe pauza.")
+        except:
+            pass
+
+        robot_ip = ip
+        is_connected = True
+        save_history(ip)
+        send_chat_command("stop")
+        voice_enabled = False
+
+        try:
+            proxies["tts"].setVolume(0.0)
+            log("TTS nativ: volum setat la 0 (mut)")
+        except:
+            pass
+
+        try:
+            proxies["life"].setAutonomousAbilityEnabled("SpeakingMovement", False)
+            proxies["life"].setAutonomousAbilityEnabled("BasicAwareness", False)
+        except:
+            pass
+
+        try:
+            stiffness = proxies["motion"].getStiffnesses("Body")
+            posture = proxies["posture"].getPostureFamily()
+            log("Stare initiala — postura: %s | stiffness[0]: %.2f" % (posture, stiffness[0]))
+        except:
+            pass
+
+        log("=== CONECTARE REUSITA ===")
+        return True, "Conectat: " + str(name)
+
+    except Exception as e:
+        is_connected = False
+        log_exception("connect_robot", e)
+        return False, str(e)
+
+
+def perform_action(act):
+    if not is_connected: return
+    log("--- ACTIUNE START: %s ---" % act)
+
+    try:
+        if act == 'stand':
+            set_action_active("Ridicare", 12)
+            if proxies["life"]:
+                try:
+                    proxies["life"].setAutonomousAbilityEnabled("BasicAwareness", False)
+                except:
+                    pass
+            proxies["motion"].wakeUp()
+            proxies["posture"].goToPosture("Stand", 0.8)
+            set_action_idle()
+            if proxies["life"]:
+                try:
+                    proxies["life"].setAutonomousAbilityEnabled("BasicAwareness", True)
+                except:
+                    pass
+
+        elif act == 'sit':
+            set_action_active("Asezare", 12)
+            if proxies["life"]:
+                try:
+                    proxies["life"].setAutonomousAbilityEnabled("BasicAwareness", False)
+                except:
+                    pass
+            proxies["posture"].goToPosture("Sit", 0.8)
+            set_action_idle()
+            if proxies["life"]:
+                try:
+                    proxies["life"].setAutonomousAbilityEnabled("BasicAwareness", True)
+                except:
+                    pass
+
+        elif act == 'wave':
+            set_action_active("Salut", 4)
+            send_google_tts_command("Salut, sunt NAO si va astept la facultatea de psihologie!")
+            proxies["behavior"].startBehavior("animations/Stand/Gestures/Hey_1")
+            wait_safe(3)
+            set_action_idle()
+
+        elif act == 'shutdown':
+            log("SHUTDOWN comandat de la distanta!", "WARN")
+            proxies["system"].shutdown()
+
+        elif act == 'dance_show':
+            set_action_active("Show Dans", 13)
+            t_start = time.time()
+            if proxies["motion"] and proxies["behavior"]:
+                proxies["motion"].stopMove()
+                proxies["posture"].goToPosture("Stand", 0.7)
+                play_music_file("dance_show")
+                moves = ["animations/Stand/Gestures/Wings_1", "animations/Stand/Emotions/Positive/Happy_4"]
+                for move in moves:
+                    if action_state["stop_flag"]: break
+                    try:
+                        proxies["behavior"].runBehavior(move)
+                        if not wait_safe(0.5): break
+                    except:
+                        pass
+                stop_music()
+                proxies["posture"].goToPosture("Stand", 0.5)
+            if not action_state["stop_flag"]: log_action_time("dance_show", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'squats':
+            set_action_active("10 Genoflexiuni", 52.83)
+            t_start = time.time()
+            play_music_file("squats")
+            proxies["posture"].goToPosture("Stand", 0.8)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+            for i in range(10):
+                if not wait_safe(0.1): break
+                proxies["posture"].goToPosture("Crouch", 1.0)
+                if not wait_safe(0.5): break
+                proxies["posture"].goToPosture("Stand", 1.0)
+                if not wait_safe(0.5): break
+            stop_music()
+            if not action_state["stop_flag"]: log_action_time("squats", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'guitar':
+            set_action_active("Concert Chitara", 20.0)
+            t_start = time.time()
+            play_music_file("guitar")
+            proxies["posture"].goToPosture("Stand", 0.5)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+            proxies["leds"].fadeRGB("FaceLeds", 1.0, 0.0, 0.0, 0.1)
+            left_names = ["LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll", "LWristYaw"]
+            left_angles = [-0.1, 0.2, -1.5, -0.6, -1.5]
+            proxies["motion"].setAngles(left_names, left_angles, 0.2)
+            proxies["motion"].setAngles(["RShoulderPitch", "RShoulderRoll", "RElbowYaw", "RElbowRoll"],
+                                        [0.8, 0.1, 1.5, 0.5], 0.2)
+            if not wait_safe(1.0): stop_music(); set_action_idle(); return
+            t_end_loop = time.time() + 20.0
+            while time.time() < t_end_loop:
+                if action_state["stop_flag"]: break
+                proxies["motion"].setAngles(["RElbowRoll", "HeadPitch"] + left_names, [0.8, 0.2] + left_angles, 0.35)
+                wait_safe(0.4)
+                proxies["motion"].setAngles(["RElbowRoll", "HeadPitch"] + left_names, [0.3, -0.1] + left_angles, 0.35)
+                wait_safe(0.4)
+            stop_music()
+            proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
+            proxies["posture"].goToPosture("Stand", 0.5)
+            if not action_state["stop_flag"]: log_action_time("guitar", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'sax':
+            set_action_active("Saxofon Jazz", 22.5)
+            t_start = time.time()
+            play_music_file("sax")
+            proxies["posture"].goToPosture("Stand", 0.5)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.0, 1.0, 0.1)
+            names = ["LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll", "LWristYaw",
+                     "RShoulderPitch", "RShoulderRoll", "RElbowYaw", "RElbowRoll", "RWristYaw"]
+            angles = [0.5, 0.1, -0.5, -1.5, -1.5, 0.5, -0.1, 0.5, 1.5, 0.0]
+            proxies["motion"].setAngles(names, angles, 0.2)
+            if not wait_safe(1.5): stop_music(); set_action_idle(); return
+            for i in range(6):
+                if action_state["stop_flag"]: break
+                proxies["motion"].setAngles(["HipRoll", "HeadRoll"], [0.20, -0.2], 0.08)
+                wait_safe(1.5)
+                proxies["motion"].setAngles(["HipRoll", "HeadRoll"], [-0.20, 0.2], 0.08)
+                wait_safe(1.5)
+            stop_music()
+            proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
+            proxies["posture"].goToPosture("Stand", 0.5)
+            if not action_state["stop_flag"]: log_action_time("sax", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'zombie':
+            set_action_active("Zombie Walk", 10.0)
+            t_start = time.time()
+            play_music_file("zombie")
+            proxies["posture"].goToPosture("Stand", 0.8)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-0.1, -0.1], 0.2)
+            proxies["motion"].setAngles(["LElbowRoll", "RElbowRoll"], [0.0, 0.0], 0.2)
+            proxies["motion"].setAngles(["LHand", "RHand"], [0.5, 0.5], 0.2)
+            wait_safe(1.5)
+            proxies["motion"].moveToward(0.5, 0.0, 0.0)
+            for i in range(10):
+                if action_state["stop_flag"]: break
+                proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-0.1, -0.1], 0.5)
+                wait_safe(1.0)
+            proxies["motion"].stopMove()
+            stop_music()
+            proxies["posture"].goToPosture("Stand", 0.5)
+            if not action_state["stop_flag"]: log_action_time("zombie", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'taichi':
+            set_action_active("Tai Chi Zen", 21)
+            t_start = time.time()
+            play_music_file("taichi")
+            proxies["posture"].goToPosture("Stand", 0.5)
+            proxies["motion"].setStiffnesses("Body", 1.0)
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-1.2, -1.2], 0.05)
+            proxies["motion"].setAngles(["LElbowRoll", "RElbowRoll"], [-0.1, 0.1], 0.05)
+            if not wait_safe(4.0): stop_music(); set_action_idle(); return
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [1.0, 1.0], 0.05)
+            if not wait_safe(4.0): stop_music(); set_action_idle(); return
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [0.0, 0.0], 0.05)
+            proxies["motion"].setAngles(["LShoulderRoll", "RShoulderRoll"], [1.3, -1.3], 0.05)
+            proxies["motion"].setAngles(["HeadYaw"], [0.5], 0.05)
+            if not wait_safe(4.0): stop_music(); set_action_idle(); return
+            proxies["motion"].setAngles(["LShoulderRoll", "RShoulderRoll"], [0.0, 0.0], 0.05)
+            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [1.5, 1.5], 0.05)
+            proxies["motion"].setAngles(["HeadYaw"], [0.0], 0.05)
+            wait_safe(4.0)
+            stop_music()
+            proxies["posture"].goToPosture("Stand", 0.5)
+            if not action_state["stop_flag"]: log_action_time("taichi", time.time() - t_start)
+            set_action_idle()
+
+        elif act == 'selfie':
+            set_action_active("Selfie", 5)
+            play_music_file("selfie")
+            proxies["posture"].goToPosture("Stand", 0.5)
+            send_google_tts_command("Selfie!")
+            proxies["motion"].setAngles(["RShoulderPitch", "RShoulderRoll", "RElbowRoll", "RHand"],
+                                        [-0.5, -0.2, 1.5, 1.0], 0.2)
+            wait_safe(2.0)
+            send_google_tts_command("Cheese!")
+            wait_safe(1.0)
+            stop_music()
+            proxies["posture"].goToPosture("Stand", 0.5)
+            set_action_idle()
+
+        elif act == 'disco':
+            set_action_active("Disco", 8.03)
+            t_start = time.time()
+            play_music_file("disco")
+            if proxies["leds"]:
+                send_google_tts_command("Party!")
+                for _ in range(20):
+                    if action_state["stop_flag"]: break
+                    r = random.random();
+                    g = random.random();
+                    b = random.random()
+                    proxies["leds"].fadeRGB("FaceLeds", r, g, b, 0.1)
+                    wait_safe(0.2)
+                proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
+            stop_music()
+            if not action_state["stop_flag"]: log_action_time("disco", time.time() - t_start)
+            set_action_idle()
+
+    except Exception as e:
+        log_exception("perform_action(%s)" % act, e)
+        stop_music()
+        set_action_idle()
+
+    log("--- ACTIUNE STOP: %s ---" % act)
+
+
+def remote_transition_worker(enable):
+    global control_loop_active, control_loop_thread, remote_mode, remote_mode_transition_in_progress
+    if not is_connected or not proxies["motion"]: return
+    if remote_mode_transition_in_progress: return
+    remote_mode_transition_in_progress = True
+    log("REMOTE MODE COMANDAT: %s" % ("ACTIVAT" if enable else "DEZACTIVAT"))
+    try:
+        if enable:
+            if proxies["life"]:
+                try:
+                    proxies["life"].setState("disabled")
+                    log("AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil")
+                except Exception as e:
+                    log("Nu pot seta life disabled: %s" % str(e), "WARN")
+            time.sleep(0.2)
+            try:
+                proxies["motion"].wakeUp()
+                proxies["motion"].setStiffnesses("Body", 1.0)
+                proxies["posture"].goToPosture("Stand", 0.5)
+                log("Remote mode: wakeUp + Stand executat complet")
+            except Exception as e:
+                log_exception("remote enable motion", e)
+
+            with control_lock:
+                remote_mode = True
+                control_loop_active = True
+
+            control_loop_thread = threading.Thread(target=movement_control_loop)
+            control_loop_thread.daemon = True
+            control_loop_thread.start()
+        else:
+            with control_lock:
+                control_loop_active = False
+                remote_mode = False
+            time.sleep(0.4)
+            try:
+                proxies["motion"].stopMove()
+                log("Remote mode oprit: stopMove executat complet")
+            except Exception as e:
+                log("stopMove eroare: %s" % str(e), "WARN")
+            if proxies["life"]:
+                try:
+                    proxies["life"].setState("interactive")
+                    log("AutonomousLife restaurat cu succes la starea 'interactive'")
+                except Exception as e:
+                    log("Nu pot restaura life: %s" % str(e), "WARN")
+    finally:
+        remote_mode_transition_in_progress = False
+
+
+# ============================================================
+# BUCLE DE CONTROL SUPER OPTIMIZATE (FARA SPAM IN RETEA)
+# ============================================================
+def movement_control_loop():
+    global obstacle_detected
+    log("[THREAD] Bucla de control miscare pornita.")
+    while True:
+        with control_lock:
+            should_continue = control_loop_active and remote_mode
+        if not should_continue or not is_connected:
+            break
+
+        try:
+            if time.time() - last_command_time > 0.5:
+                with control_lock:
+                    current_move_cmd["x"] = 0.0
+                    current_move_cmd["y"] = 0.0
+                    current_move_cmd["t"] = 0.0
+
+            obs_now = False
+            if proxies["memory"]:
+                try:
+                    # O SINGURA CERERE IN LOC DE 2
+                    vals = proxies["memory"].getListData([
+                        "Device/SubDeviceList/US/Left/Sensor/Value",
+                        "Device/SubDeviceList/US/Right/Sensor/Value"
+                    ])
+                    if vals and len(vals) == 2:
+                        sl, sr = vals[0], vals[1]
+                        if sl is not None and (0.01 < sl < PROTECTION_THRESHOLD): obs_now = True
+                        if sr is not None and (0.01 < sr < PROTECTION_THRESHOLD): obs_now = True
+                except:
+                    pass
+
+            if obs_now and not obstacle_detected:
+                log("[SONAR] Obstacol detectat in apropiere sub limita de protectie!", "WARN")
+            obstacle_detected = obs_now
+
+            with control_lock:
+                rx, ry, rt = current_move_cmd["x"], current_move_cmd["y"], current_move_cmd["t"]
+                spd = current_speed
+
+            fx, fy, ft = rx * spd, ry * spd, rt * spd
+            if obs_now and fx > 0:
+                fx = 0.0
+
+            proxies["motion"].moveToward(fx, fy, ft)
+            ht = 0.5 if rt > 0.1 else (-0.5 if rt < -0.1 else 0.0)
+            try:
+                proxies["motion"].setAngles(["HeadYaw"], [ht], 0.3)
+            except:
+                pass
+        except Exception as e:
+            pass
+        time.sleep(0.1)
+
+    try:
+        proxies["motion"].moveToward(0.0, 0.0, 0.0)
+        log("[THREAD] Bucla de control oprita securizat.")
+    except:
+        pass
+
+
+def tickle_monitor_loop():
+    global tickle_active
+    laughing = False
+    while True:
+        if is_connected and tickle_active and proxies["memory"]:
+            try:
+                # O SINGURA CERERE IN LOC DE 3
+                vals = proxies["memory"].getListData([
+                    "Device/SubDeviceList/Head/Touch/Front/Sensor/Value",
+                    "Device/SubDeviceList/Head/Touch/Middle/Sensor/Value",
+                    "Device/SubDeviceList/Head/Touch/Rear/Sensor/Value"
+                ])
+                if vals and len(vals) == 3:
+                    f, m, r = vals[0] or 0, vals[1] or 0, vals[2] or 0
+                    if (f > 0.5 or m > 0.5 or r > 0.5) and not laughing:
+                        chat_busy = False
+                        try:
+                            url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
+                            resp = urllib2.urlopen(url, timeout=0.5)
+                            state = json.loads(resp.read()).get("state", "IDLE")
+                            if state in ("LISTENING", "PROCESSING", "SPEAKING"):
+                                chat_busy = True
+                        except:
+                            pass
+
+                        if not chat_busy:
+                            laughing = True
+                            if proxies["behavior"]:
+                                proxies["behavior"].startBehavior("animations/Stand/Emotions/Positive/Laugh_1")
+                            time.sleep(4.0)
+                            laughing = False
+            except:
+                pass
+        time.sleep(0.2)
+
+
+t_tickle = threading.Thread(target=tickle_monitor_loop)
+t_tickle.daemon = True
+t_tickle.start()
+
+
+def poll_chat_logs_loop():
+    global chat_logs, voice_enabled, is_connected
+    while True:
+        if is_connected:
+            try:
+                url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
+                resp = urllib2.urlopen(url, timeout=1.0)
+                data = json.loads(resp.read())
+                remote_logs = data.get("logs", [])
+                formatted_logs = []
+                for l in remote_logs:
+                    t_str = datetime.datetime.fromtimestamp(float(l["id"])).strftime("%H:%M:%S")
+                    formatted_logs.append({"sender": l["sender"], "msg": l["msg"], "time": t_str, "id": str(l["id"])})
+                chat_logs = formatted_logs
+                if voice_enabled and not data.get("active", False): voice_enabled = False
+            except:
+                pass
+        time.sleep(1.0)
+
+
+t_poll = threading.Thread(target=poll_chat_logs_loop)
+t_poll.daemon = True
+t_poll.start()
+
+
+# ============================================================
+# UTILS & AUXILIARY
+# ============================================================
 def play_music_file(key_name):
-    """Reda fisierul audio folosind volumul curent"""
     if not proxies["player"]: return
     path = AUDIO_FILES.get(key_name, "/home/nao/song.mp3")
     try:
         proxies["player"].stopAll()
-
-        # Asigurare volum curent
         if proxies["audio"]:
             current_user_vol = proxies["audio"].getOutputVolume()
             proxies["audio"].setOutputVolume(current_user_vol)
-
         proxies["player"].post.playFile(path)
     except Exception as e:
-        print "Err audio:", e
+        pass
 
 
 def stop_music():
@@ -134,7 +662,6 @@ def log_action_time(name, duration):
     try:
         with open(TIMINGS_FILE, "w") as f:
             json.dump(data, f, indent=4)
-        print " [LOGGER] Calibrare: " + name + " = " + str(data[name]) + "s"
     except:
         pass
 
@@ -184,7 +711,7 @@ def send_chat_command(command):
     if not robot_ip: return False
     try:
         url = "http://%s:%s/%s" % (robot_ip, CHAT_SERVER_PORT, command)
-        resp = urllib2.urlopen(url, timeout=5)
+        urllib2.urlopen(url, timeout=1.0)
         return True
     except:
         return False
@@ -195,13 +722,12 @@ def send_google_tts_command(text):
     try:
         encoded_text = urllib.quote(text)
         url = "http://%s:%s/say_custom?text=%s" % (robot_ip, CHAT_SERVER_PORT, encoded_text)
-        resp = urllib2.urlopen(url, timeout=5)
+        urllib2.urlopen(url, timeout=1.0)
         return True
     except:
         return False
 
 
-# --- WAIT SAFE ---
 def wait_safe(seconds):
     steps = int(seconds / 0.1)
     for _ in range(steps):
@@ -227,442 +753,17 @@ def set_action_idle():
     action_state["stop_flag"] = False
 
 
-def tickle_monitor_loop():
-    global tickle_active
-    laughing = False
-    while True:
-        if is_connected and tickle_active and proxies["memory"]:
-            try:
-                f = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Front/Sensor/Value")
-                m = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Middle/Sensor/Value")
-                r = proxies["memory"].getData("Device/SubDeviceList/Head/Touch/Rear/Sensor/Value")
-                if (f > 0.5 or m > 0.5 or r > 0.5) and not laughing:
-                    chat_busy = False
-                    try:
-                        url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
-                        resp = urllib2.urlopen(url, timeout=1)
-                        state = json.loads(resp.read()).get("state", "IDLE")
-                        if state in ("LISTENING", "PROCESSING", "SPEAKING"):
-                            chat_busy = True
-                    except:
-                        pass
-
-                    if not chat_busy:
-                        laughing = True
-                        if proxies["behavior"]:
-                            proxies["behavior"].startBehavior("animations/Stand/Emotions/Positive/Laugh_1")
-                        time.sleep(4.0)
-                        laughing = False
-            except:
-                pass
-        time.sleep(0.2)
-
-
-t_tickle = threading.Thread(target=tickle_monitor_loop);
-t_tickle.daemon = True;
-t_tickle.start()
-
-
-def poll_chat_logs_loop():
-    global chat_logs, voice_enabled, is_connected
-    while True:
-        if is_connected:
-            try:
-                url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
-                resp = urllib2.urlopen(url, timeout=2)
-                data = json.loads(resp.read())
-                remote_logs = data.get("logs", [])
-                formatted_logs = []
-                for l in remote_logs:
-                    t_str = datetime.datetime.fromtimestamp(float(l["id"])).strftime("%H:%M:%S")
-                    formatted_logs.append({"sender": l["sender"], "msg": l["msg"], "time": t_str, "id": str(l["id"])})
-                chat_logs = formatted_logs
-                if voice_enabled and not data.get("active", False): voice_enabled = False
-            except:
-                pass
-        time.sleep(1.0)
-
-
-t_poll = threading.Thread(target=poll_chat_logs_loop);
-t_poll.daemon = True;
-t_poll.start()
-
-
-def connect_robot(ip):
-    global proxies, robot_ip, is_connected, voice_enabled
-    if not NAOQI_AVAILABLE: return False, "NAOQI SDK lipsa."
-    ip = str(ip).strip().replace("http://", "").replace("/", "")
-    try:
-        proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
-        name = proxies["system"].robotName()
-        proxies["motion"] = ALProxy("ALMotion", ip, NAO_PORT)
-        proxies["posture"] = ALProxy("ALRobotPosture", ip, NAO_PORT)
-        proxies["tts"] = ALProxy("ALTextToSpeech", ip, NAO_PORT)
-        proxies["video"] = ALProxy("ALVideoDevice", ip, NAO_PORT)
-        proxies["memory"] = ALProxy("ALMemory", ip, NAO_PORT)
-        proxies["behavior"] = ALProxy("ALBehaviorManager", ip, NAO_PORT)
-        proxies["leds"] = ALProxy("ALLeds", ip, NAO_PORT)
-        proxies["audio"] = ALProxy("ALAudioDevice", ip, NAO_PORT)
-        try:
-            proxies["player"] = ALProxy("ALAudioPlayer", ip, NAO_PORT)
-        except:
-            pass
-        try:
-            proxies["life"] = ALProxy("ALAutonomousLife", ip, NAO_PORT)
-        except:
-            pass
-        try:
-            proxies["sonar"] = ALProxy("ALSonar", ip, NAO_PORT)
-        except:
-            pass
-
-        robot_ip = ip
-        is_connected = True
-        save_history(ip)
-        send_chat_command("stop")
-        voice_enabled = False
-        return True, "Conectat: " + str(name)
-    except Exception as e:
-        is_connected = False
-        return False, str(e)
-
-
-def movement_control_loop():
-    global obstacle_detected
-    while True:
-        with control_lock:
-            should_continue = control_loop_active and remote_mode
-        if not should_continue or not is_connected: break
-        try:
-            if time.time() - last_command_time > 0.5:
-                with control_lock: current_move_cmd["x"] = 0.0; current_move_cmd["y"] = 0.0; current_move_cmd["t"] = 0.0
-            obs_now = False
-            if proxies["memory"]:
-                try:
-                    sl = proxies["memory"].getData("Device/SubDeviceList/US/Left/Sensor/Value")
-                    sr = proxies["memory"].getData("Device/SubDeviceList/US/Right/Sensor/Value")
-                    if (sl < PROTECTION_THRESHOLD and sl > 0.01) or (
-                            sr < PROTECTION_THRESHOLD and sr > 0.01): obs_now = True
-                except:
-                    pass
-            obstacle_detected = obs_now
-            with control_lock:
-                rx, ry, rt = current_move_cmd["x"], current_move_cmd["y"], current_move_cmd["t"]
-                spd = current_speed
-            fx, fy, ft = rx * spd, ry * spd, rt * spd
-            if obs_now and fx > 0: fx = 0.0
-            proxies["motion"].moveToward(fx, fy, ft)
-            ht = 0.5 if rt > 0.1 else (-0.5 if rt < -0.1 else 0.0)
-            try:
-                proxies["motion"].setAngles(["HeadYaw"], [ht], 0.3)
-            except:
-                pass
-        except:
-            pass
-        time.sleep(0.1)
-    try:
-        proxies["motion"].moveToward(0.0, 0.0, 0.0)
-    except:
-        pass
-
-
-def remote_transition_worker(enable):
-    global control_loop_active, control_loop_thread, remote_mode, remote_mode_transition_in_progress
-    if not is_connected or not proxies["motion"]: return
-    if remote_mode_transition_in_progress: return
-    remote_mode_transition_in_progress = True
-    try:
-        if enable:
-            if proxies["life"]:
-                try:
-                    proxies["life"].setState("disabled")
-                except:
-                    pass
-            time.sleep(0.2)
-            try:
-                proxies["motion"].wakeUp()
-                proxies["motion"].setStiffnesses("Body", 1.0)
-                proxies["posture"].goToPosture("Stand", 0.5)
-            except:
-                pass
-            with control_lock:
-                remote_mode = True; control_loop_active = True
-            control_loop_thread = threading.Thread(target=movement_control_loop);
-            control_loop_thread.daemon = True;
-            control_loop_thread.start()
-        else:
-            with control_lock:
-                control_loop_active = False; remote_mode = False
-            time.sleep(0.5)
-            try:
-                proxies["motion"].stopMove()
-            except:
-                pass
-            if proxies["life"]:
-                try:
-                    proxies["life"].setState("interactive")
-                except:
-                    pass
-    finally:
-        remote_mode_transition_in_progress = False
-
-
-# --- ACTION LOGIC ---
-def perform_action(act):
-    if not is_connected: return
-    try:
-        # --- BASIC ---
-        if act == 'stand':
-            set_action_active("Ridicare", 12)
-            proxies["posture"].goToPosture("Stand", 0.5)
-            set_action_idle()
-
-        elif act == 'sit':
-            set_action_active("Așezare", 12)
-            proxies["posture"].goToPosture("Sit", 0.5)
-            proxies["motion"].rest()
-            set_action_idle()
-
-        elif act == 'wave':
-            set_action_active("Salut", 4)
-            proxies["tts"].say("Salut!")
-            proxies["behavior"].startBehavior("animations/Stand/Gestures/Hey_1")
-            wait_safe(3)
-            set_action_idle()
-
-        elif act == 'shutdown':
-            proxies["system"].shutdown()
-
-        # --- FUN BEHAVIORS ---
-
-        elif act == 'dance_show':
-            set_action_active("Show Dans", 13)
-            t_start = time.time()
-            if proxies["motion"] and proxies["behavior"]:
-                proxies["motion"].stopMove()
-                proxies["posture"].goToPosture("Stand", 0.7)
-                play_music_file("dance_show")
-
-                moves = ["animations/Stand/Gestures/Wings_1", "animations/Stand/Emotions/Positive/Happy_4"]
-                for move in moves:
-                    if action_state["stop_flag"]: break
-                    try:
-                        proxies["behavior"].runBehavior(move)
-                        if not wait_safe(0.5): break
-                    except:
-                        pass
-
-                stop_music()
-                proxies["posture"].goToPosture("Stand", 0.5)
-
-            if not action_state["stop_flag"]: log_action_time("dance_show", time.time() - t_start)
-            set_action_idle()
-
-        elif act == 'squats':
-            set_action_active("10 Genoflexiuni", 52.83)
-            t_start = time.time()
-            play_music_file("squats")
-            proxies["posture"].goToPosture("Stand", 0.8)
-            proxies["motion"].setStiffnesses("Body", 1.0)
-
-            for i in range(10):
-                if not wait_safe(0.1): break
-                proxies["posture"].goToPosture("Crouch", 1.0)
-                if not wait_safe(0.5): break
-                proxies["posture"].goToPosture("Stand", 1.0)
-                if not wait_safe(0.5): break
-
-            stop_music()
-            if not action_state["stop_flag"]: log_action_time("squats", time.time() - t_start)
-            set_action_idle()
-
-        elif act == 'guitar':
-            set_action_active("🎸 Concert Chitară", 20.0)
-            t_start = time.time()
-            play_music_file("guitar")
-
-            proxies["posture"].goToPosture("Stand", 0.5)
-            proxies["motion"].setStiffnesses("Body", 1.0)
-            proxies["leds"].fadeRGB("FaceLeds", 1.0, 0.0, 0.0, 0.1)
-
-            left_names = ["LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll", "LWristYaw"]
-            left_angles = [-0.1, 0.2, -1.5, -0.6, -1.5]
-
-            proxies["motion"].setAngles(left_names, left_angles, 0.2)
-            proxies["motion"].setAngles(["RShoulderPitch", "RShoulderRoll", "RElbowYaw", "RElbowRoll"],
-                                        [0.8, 0.1, 1.5, 0.5], 0.2)
-
-            if not wait_safe(1.0):
-                stop_music();
-                set_action_idle();
-                return
-
-            t_end_loop = time.time() + 20.0
-
-            while time.time() < t_end_loop:
-                if action_state["stop_flag"]: break
-
-                proxies["motion"].setAngles(
-                    ["RElbowRoll", "HeadPitch"] + left_names,
-                    [0.8, 0.2] + left_angles,
-                    0.35
-                )
-                wait_safe(0.4)
-
-                proxies["motion"].setAngles(
-                    ["RElbowRoll", "HeadPitch"] + left_names,
-                    [0.3, -0.1] + left_angles,
-                    0.35
-                )
-                wait_safe(0.4)
-
-            stop_music()
-            proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
-            proxies["posture"].goToPosture("Stand", 0.5)
-
-            if not action_state["stop_flag"]: log_action_time("guitar", time.time() - t_start)
-            set_action_idle()
-
-        elif act == 'sax':
-            set_action_active("🎷 Saxofon Jazz", 22.5)
-            t_start = time.time()
-            play_music_file("sax")
-
-            proxies["posture"].goToPosture("Stand", 0.5)
-            proxies["motion"].setStiffnesses("Body", 1.0)
-            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.0, 1.0, 0.1)
-
-            names = ["LShoulderPitch", "LShoulderRoll", "LElbowYaw", "LElbowRoll", "LWristYaw",
-                     "RShoulderPitch", "RShoulderRoll", "RElbowYaw", "RElbowRoll", "RWristYaw"]
-            angles = [0.5, 0.1, -0.5, -1.5, -1.5, 0.5, -0.1, 0.5, 1.5, 0.0]
-            proxies["motion"].setAngles(names, angles, 0.2)
-            if not wait_safe(1.5):
-                stop_music();
-                set_action_idle();
-                return
-
-            for i in range(6):
-                if action_state["stop_flag"]: break
-                proxies["motion"].setAngles(["HipRoll", "HeadRoll"], [0.20, -0.2], 0.08)
-                wait_safe(1.5)
-                proxies["motion"].setAngles(["HipRoll", "HeadRoll"], [-0.20, 0.2], 0.08)
-                wait_safe(1.5)
-
-            stop_music()
-            proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
-            proxies["posture"].goToPosture("Stand", 0.5)
-
-            if not action_state["stop_flag"]: log_action_time("sax", time.time() - t_start)
-            set_action_idle()
-
-        elif act == 'zombie':
-            # ZOMBIE: FIX 10 SECUNDE + MERS STANDARD (0.5)
-            set_action_active("🧟 Zombie Walk", 10.0)
-            t_start = time.time()
-            play_music_file("zombie")
-            proxies["posture"].goToPosture("Stand", 0.8)
-            proxies["motion"].setStiffnesses("Body", 1.0)
-
-            # Brate
-            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-0.1, -0.1], 0.2)
-            proxies["motion"].setAngles(["LElbowRoll", "RElbowRoll"], [0.0, 0.0], 0.2)
-            proxies["motion"].setAngles(["LHand", "RHand"], [0.5, 0.5], 0.2)
-            wait_safe(1.5)
-
-            # Mers STABIL (0.5 viteza, ca la control manual)
-            proxies["motion"].moveToward(0.5, 0.0, 0.0)
-
-            # Tinem 10 secunde (re-setand bratele sa nu cada)
-            for i in range(10):
-                if action_state["stop_flag"]: break
-                proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-0.1, -0.1], 0.5)
-                wait_safe(1.0)
-
-            proxies["motion"].stopMove()
-            stop_music()
-            proxies["posture"].goToPosture("Stand", 0.5)
-
-            if not action_state["stop_flag"]: log_action_time("zombie", time.time() - t_start)
-            set_action_idle()
-
-        elif act == 'taichi':
-            set_action_active("🧘 Tai Chi Zen", 21)
-            t_start = time.time()
-            play_music_file("taichi")
-            proxies["posture"].goToPosture("Stand", 0.5)
-            proxies["motion"].setStiffnesses("Body", 1.0)
-
-            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [-1.2, -1.2], 0.05)
-            proxies["motion"].setAngles(["LElbowRoll", "RElbowRoll"], [-0.1, 0.1], 0.05)
-            if not wait_safe(4.0): stop_music(); set_action_idle(); return
-
-            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [1.0, 1.0], 0.05)
-            if not wait_safe(4.0): stop_music(); set_action_idle(); return
-
-            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [0.0, 0.0], 0.05)
-            proxies["motion"].setAngles(["LShoulderRoll", "RShoulderRoll"], [1.3, -1.3], 0.05)
-            proxies["motion"].setAngles(["HeadYaw"], [0.5], 0.05)
-            if not wait_safe(4.0): stop_music(); set_action_idle(); return
-
-            proxies["motion"].setAngles(["LShoulderRoll", "RShoulderRoll"], [0.0, 0.0], 0.05)
-            proxies["motion"].setAngles(["LShoulderPitch", "RShoulderPitch"], [1.5, 1.5], 0.05)
-            proxies["motion"].setAngles(["HeadYaw"], [0.0], 0.05)
-            wait_safe(4.0)
-
-            stop_music()
-            proxies["posture"].goToPosture("Stand", 0.5)
-
-            if not action_state["stop_flag"]: log_action_time("taichi", time.time() - t_start)
-            set_action_idle()
-
-        elif act == 'selfie':
-            set_action_active("📸 Selfie", 5)
-            t_start = time.time()
-            play_music_file("selfie")
-            proxies["posture"].goToPosture("Stand", 0.5)
-            proxies["tts"].say("Selfie!")
-            proxies["motion"].setAngles(["RShoulderPitch", "RShoulderRoll", "RElbowRoll", "RHand"],
-                                        [-0.5, -0.2, 1.5, 1.0], 0.2)
-            wait_safe(2.0)
-            proxies["tts"].say("Cheese!")
-            wait_safe(1.0)
-            stop_music()
-            proxies["posture"].goToPosture("Stand", 0.5)
-            set_action_idle()
-
-        elif act == 'disco':
-            set_action_active("✨ Disco", 8.03)
-            t_start = time.time()
-            play_music_file("disco")
-            if proxies["leds"]:
-                proxies["tts"].say("Party!")
-                for _ in range(20):
-                    if action_state["stop_flag"]: break
-                    r = random.random();
-                    g = random.random();
-                    b = random.random()
-                    proxies["leds"].fadeRGB("FaceLeds", r, g, b, 0.1)
-                    wait_safe(0.2)
-                proxies["leds"].fadeRGB("FaceLeds", 1.0, 1.0, 1.0, 0.5)
-
-            stop_music()
-            if not action_state["stop_flag"]: log_action_time("disco", time.time() - t_start)
-            set_action_idle()
-
-    except Exception as e:
-        print "Err action:", e
-        stop_music()
-        set_action_idle()
-
-
-# --- ROUTES ---
-
+# ============================================================
+# API RUTES (FLASK SERVER)
+# ============================================================
 @app.route('/')
-def index(): return render_template('index.html')
+def index():
+    return render_template('index.html')
 
 
 @app.route('/api/history')
-def api_history(): return jsonify(load_history())
+def api_history():
+    return jsonify(load_history())
 
 
 @app.route('/api/connect', methods=['POST'])
@@ -674,9 +775,25 @@ def api_connect():
 @app.route('/api/disconnect', methods=['POST'])
 def api_disconnect():
     global is_connected, voice_enabled
-    if voice_enabled: send_chat_command("stop"); voice_enabled = False
-    if remote_mode: remote_transition_worker(False)
+    log("=== DECONECTARE ROBOT COMANDATA ===")
+
+    if voice_enabled:
+        send_chat_command("stop")
+        voice_enabled = False
+
+    if remote_mode:
+        remote_transition_worker(False)
+
+    # Reactivare pachete vocale
+    try:
+        if proxies["asr"]:
+            proxies["asr"].pause(False)
+            log("ASR nativ reactivat cu succes.")
+    except:
+        pass
+
     is_connected = False
+    log("\n" + "=" * 60 + "\n=== FINAL SESIUNE ROBOT SECURIZATA ===\n" + "=" * 60 + "\n")
     return jsonify({'status': 'ok'})
 
 
@@ -686,9 +803,15 @@ def api_update():
     if is_connected:
         if proxies["memory"]:
             try:
-                v = proxies["memory"].getData("Device/SubDeviceList/Battery/Charge/Sensor/Value")
-                bat = int(v * 100) if v <= 1.0 else int(v)
-                chg = proxies["memory"].getData("Device/SubDeviceList/Battery/Current/Sensor/Value") > 0
+                # O SINGURA CERERE IN LOC DE 2
+                vals = proxies["memory"].getListData([
+                    "Device/SubDeviceList/Battery/Charge/Sensor/Value",
+                    "Device/SubDeviceList/Battery/Current/Sensor/Value"
+                ])
+                if vals and len(vals) == 2:
+                    v, c = vals[0], vals[1]
+                    if v is not None: bat = int(v * 100) if v <= 1.0 else int(v)
+                    if c is not None: chg = c > 0
             except:
                 pass
         if proxies["audio"]:
@@ -747,27 +870,38 @@ def api_stop_action():
 def api_telemetry():
     data = {'sonar_left': 0, 'sonar_right': 0, 'current': 0, 'joints': {}, 'warnings': []}
     if not is_connected or not proxies["memory"]: return jsonify(data)
-    m = proxies["memory"]
+
     try:
-        sl = m.getData("Device/SubDeviceList/US/Left/Sensor/Value")
-        sr = m.getData("Device/SubDeviceList/US/Right/Sensor/Value")
-        data['sonar_left'] = round(max(0.0, sl - SONAR_OFFSET), 2)
-        data['sonar_right'] = round(max(0.0, sr - SONAR_OFFSET), 2)
-        data['current'] = round(m.getData("Device/SubDeviceList/Battery/Current/Sensor/Value"), 2)
-        bat = m.getData("Device/SubDeviceList/Battery/Charge/Sensor/Value")
-        if bat < 0.15: data['warnings'].append("CRITIC: Baterie <15%")
-        cpu_temp = m.getData("Device/SubDeviceList/Head/Temperature/Sensor/Value")
-        if cpu_temp > 75: data['warnings'].append("HEAT: CPU " + str(cpu_temp) + "C")
-    except:
+        keys = [
+            "Device/SubDeviceList/US/Left/Sensor/Value",
+            "Device/SubDeviceList/US/Right/Sensor/Value",
+            "Device/SubDeviceList/Battery/Current/Sensor/Value",
+            "Device/SubDeviceList/Battery/Charge/Sensor/Value",
+            "Device/SubDeviceList/Head/Temperature/Sensor/Value"
+        ]
+        for joint in JOINT_NAMES:
+            keys.append("Device/SubDeviceList/" + joint + "/Temperature/Sensor/Value")
+
+        # O SINGURA CERERE IN LOC DE 27 CERERI INDIVIDUALE PE SECUNDA!
+        vals = proxies["memory"].getListData(keys)
+
+        if vals and len(vals) == len(keys):
+            sl, sr, current, bat, cpu_temp = vals[0:5]
+
+            data['sonar_left'] = round(max(0.0, (sl or 1.0) - SONAR_OFFSET), 2)
+            data['sonar_right'] = round(max(0.0, (sr or 1.0) - SONAR_OFFSET), 2)
+            data['current'] = round(current or 0.0, 2)
+
+            if bat is not None and bat < 0.15: data['warnings'].append("CRITIC: Baterie <15%")
+            if cpu_temp is not None and cpu_temp > 75: data['warnings'].append("HEAT: CPU " + str(cpu_temp) + "C")
+
+            for i, joint in enumerate(JOINT_NAMES):
+                temp = int(vals[5 + i]) if vals[5 + i] is not None else 0
+                data['joints'][joint] = temp
+                if temp > 75: data['warnings'].append("HEAT: " + joint + " " + str(temp) + "C")
+    except Exception as e:
         pass
-    for joint in JOINT_NAMES:
-        try:
-            val = m.getData("Device/SubDeviceList/" + joint + "/Temperature/Sensor/Value")
-            temp = int(val) if val is not None else 0
-            data['joints'][joint] = temp
-            if temp > 75: data['warnings'].append("HEAT: " + joint + " " + str(temp) + "C")
-        except:
-            data['joints'][joint] = 0
+
     return jsonify(data)
 
 
@@ -805,6 +939,7 @@ def api_settings():
         v = int(request.form.get('val'))
     except:
         v = 0
+
     if t == 'speed':
         with control_lock:
             current_speed = float(v) / 100.0
@@ -819,7 +954,8 @@ def api_settings():
 
 @app.route('/api/say', methods=['POST'])
 def api_say():
-    if proxies["tts"]: proxies["tts"].say(str(request.form.get('text').encode('utf-8')))
+    text = request.form.get('text', '')
+    if text: send_google_tts_command(text)
     return jsonify({'status': 'ok'})
 
 
@@ -830,53 +966,56 @@ def api_toggle_voice():
     cmd = "start" if st else "stop"
     success = send_chat_command(cmd)
     if success:
-        voice_enabled = st; return jsonify({'status': 'ok'})
+        voice_enabled = st
+        return jsonify({'status': 'ok'})
     else:
         return jsonify({'status': 'error', 'msg': 'Eroare Chat Server'})
+
 
 @app.route('/api/chat/start')
 def chat_start():
     global voice_enabled
-    # Oprim vechiul sistem vocal daca era activ
     if voice_enabled:
         send_chat_command("stop")
         voice_enabled = False
     ok = send_chat_command("start")
     return jsonify({'status': 'ok' if ok else 'error'})
 
+
 @app.route('/api/chat/stop')
 def chat_stop():
     send_chat_command("stop")
     return jsonify({'status': 'ok'})
 
+
 @app.route('/api/chat/status')
 def chat_status():
-    if not robot_ip:
-        return jsonify({'active': False, 'state': 'IDLE', 'log': {}})
+    if not robot_ip: return jsonify({'active': False, 'state': 'IDLE', 'log': {}})
     try:
         url = "http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT)
-        resp = urllib2.urlopen(url, timeout=2)
+        resp = urllib2.urlopen(url, timeout=1.0)
         return jsonify(json.loads(resp.read()))
     except:
         return jsonify({'active': False, 'state': 'IDLE', 'log': {}})
+
 
 @app.route('/api/chat/threshold')
 def chat_threshold():
     val = request.args.get('val', 500)
     if robot_ip:
         try:
-            urllib2.urlopen("http://%s:%s/set_threshold?val=%s" % (robot_ip, CHAT_SERVER_PORT, val), timeout=2)
+            urllib2.urlopen("http://%s:%s/set_threshold?val=%s" % (robot_ip, CHAT_SERVER_PORT, val), timeout=1.0)
         except:
             pass
     return jsonify({'status': 'ok'})
 
-# --- NOU: Language switcher ---
+
 @app.route('/api/chat/language')
 def chat_language():
     lang = request.args.get('lang', 'RO')
     if robot_ip:
         try:
-            urllib2.urlopen("http://%s:%s/set_language?lang=%s" % (robot_ip, CHAT_SERVER_PORT, lang), timeout=2)
+            urllib2.urlopen("http://%s:%s/set_language?lang=%s" % (robot_ip, CHAT_SERVER_PORT, lang), timeout=1.0)
         except:
             pass
     return jsonify({'status': 'ok'})
@@ -890,29 +1029,41 @@ def api_switch_camera():
 
 
 @app.route('/video_feed')
-def video_feed(): return Response(gen_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
+def video_feed():
+    return Response(gen_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 
 @app.route('/api/leds/state', methods=['POST'])
 def set_led_state():
     state = request.form.get('state')
-    if not is_connected or not proxies["leds"]:
-        return jsonify({'status': 'err'})
+    if not is_connected or not proxies["leds"]: return jsonify({'status': 'err'})
     try:
         if state == 'listening':
-            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.5, 1.0, 0.1)   # albastru
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.5, 1.0, 0.1)
         elif state == 'processing':
-            proxies["leds"].fadeRGB("FaceLeds", 0.55, 0.0, 0.55, 0.1)  # mov
+            proxies["leds"].fadeRGB("FaceLeds", 0.55, 0.0, 0.55, 0.1)
         elif state == 'speaking':
-            proxies["leds"].fadeRGB("FaceLeds", 0.0, 1.0, 0.0, 0.1)   # verde
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 1.0, 0.0, 0.1)
         elif state == 'idle':
-            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.0, 0.0, 0.5)   # off
+            proxies["leds"].fadeRGB("FaceLeds", 0.0, 0.0, 0.0, 0.5)
         return jsonify({'status': 'ok'})
     except Exception as e:
-        print "LED err:", e
         return jsonify({'status': 'err'})
 
 
+@app.route('/api/logs')
+def api_logs():
+    try:
+        with open(LOG_FILE, "r") as f:
+            content = f.read()
+        return Response(content, mimetype='text/plain')
+    except:
+        return "Log gol.", 404
+
+
+# ============================================================
+# VIDEO STREAM ENGINE - OPTIMIZAT
+# ============================================================
 def gen_frames():
     if not is_connected or not proxies["video"]: return
     name = "web_stream_" + str(random.randint(1, 9999))
@@ -935,13 +1086,15 @@ def gen_frames():
                     handle = proxies["video"].subscribe(name, 1, 11, 15)
             img = proxies["video"].getImageRemote(handle)
             if img:
-                from PIL import Image;
+                from PIL import Image
                 import io
                 pil = Image.frombytes("RGB", (img[0], img[1]), img[6])
-                buf = io.BytesIO();
+                buf = io.BytesIO()
                 pil.save(buf, format='JPEG', quality=20)
                 yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buf.getvalue() + b'\r\n')
-            time.sleep(0.05)
+
+            # REDUCERE TRAFIC RETEA - 10 FPS ESTE SUFICIENT
+            time.sleep(0.1)
     except:
         pass
     finally:

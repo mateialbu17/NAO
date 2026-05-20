@@ -353,6 +353,7 @@
 
         /* ---- CHAT NAO SERVER ---- */
         let chatPollInterval = null;
+        let statsInterval = null;
         let chatActive = false;
         let sessionStart = null;
         let msgCount = 0;
@@ -450,6 +451,18 @@
                 .then(data => {
                     applyState(data.state || 'IDLE');
 
+                    // --- SINCRONIZARE LIVE PRAG VAD ---
+                    if (data.threshold) {
+                        const slider = document.getElementById('threshSlider');
+                        const lbl = document.getElementById('threshVal');
+
+                        // Actualizam slider-ul DOAR daca nu tragem de el in acel moment
+                        if (slider.value != data.threshold && document.activeElement !== slider) {
+                            slider.value = data.threshold;
+                            lbl.textContent = data.threshold;
+                        }
+                    }
+
                     if (data.state === 'PROCESSING' && !document.getElementById('thinkingBubble')) {
                         addChatMsg('nao', '', true);
                     }
@@ -470,29 +483,39 @@
 
         function startNaoChat() {
             fetch('/api/chat/start')
-                .then(() => {
-                    chatActive = true;
-                    sessionStart = Date.now();
-                    msgCount = 0;
-                    lastLogId = null;
-                    document.getElementById('btnChatStart').style.display = 'none';
-                    document.getElementById('btnChatStop').style.display = 'inline-flex';
-                    applyState('LISTENING');
-                    chatPollInterval = setInterval(pollNaoStatus, 800);
-                    setInterval(updateSessionStats, 1000);
-                })
-                .catch(() => alert('Nu pot contacta Flask-ul. Verifica serverul.'));
-        }
+            .then(() => {
+            chatActive = true;
+            sessionStart = Date.now();
+            msgCount = 0;
+            lastLogId = null;
+            document.getElementById('btnChatStart').style.display = 'none';
+            document.getElementById('btnChatStop').style.display = 'inline-flex';
+            applyState('LISTENING');
+
+            // Oprim intervalele vechi inainte sa pornim altele noi
+            if(chatPollInterval) clearInterval(chatPollInterval);
+            if(statsInterval) clearInterval(statsInterval);
+
+            chatPollInterval = setInterval(pollNaoStatus, 800);
+            statsInterval = setInterval(updateSessionStats, 1000);
+        })
+        .catch(() => alert('Nu pot contacta Flask-ul. Verifica serverul.'));
+}
 
         function stopNaoChat() {
             fetch('/api/chat/stop').catch(() => {});
             chatActive = false;
+
+            // Curatam ambele intervale ca sa nu "sugem" memorie
             clearInterval(chatPollInterval);
+            clearInterval(statsInterval);
             chatPollInterval = null;
+            statsInterval = null;
+
             document.getElementById('btnChatStart').style.display = 'inline-flex';
             document.getElementById('btnChatStop').style.display = 'none';
             applyState('IDLE');
-        }
+}
 
         function updateThreshold(val) {
             document.getElementById('threshVal').textContent = val;

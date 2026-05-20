@@ -1,0 +1,143 @@
+2026-05-19 15:54:46 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-19 15:54:47 [INFO] Robot identificat: NaoOne
+2026-05-19 15:54:48 [INFO] Proxy-uri de baza OK
+2026-05-19 15:54:48 [INFO] ALAudioPlayer OK
+2026-05-19 15:54:48 [INFO] ALSonar OK
+2026-05-19 15:54:49 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-19 15:54:51 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-19 15:54:51 [INFO] AutonomousLife: SpeakingMovement si BasicAwareness dezactivate implicit
+2026-05-19 15:54:51 [INFO] === CONECTARE REUSITA ===
+2026-05-19 15:54:58 [INFO] REMOTE MODE COMANDAT: ACTIVAT
+2026-05-19 15:55:03 [INFO] AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil
+2026-05-19 15:55:08 [INFO] Remote mode: wakeUp + Stand executat complet
+2026-05-19 15:55:08 [INFO] [THREAD] Bucla de control miscare pornita.
+2026-05-19 15:55:42 [INFO] REMOTE MODE COMANDAT: DEZACTIVAT
+2026-05-19 15:55:43 [INFO] [THREAD] Bucla de control oprita securizat.
+2026-05-19 15:55:43 [INFO] Remote mode oprit: stopMove executat complet
+2026-05-19 15:55:44 [INFO] AutonomousLife restaurat cu succes la starea 'interactive'
+2026-05-19 15:56:04 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-19 15:56:04 [INFO] Pre-actiune | postura: Standing | stiffness[0]: 1.00 | life: solitary
+2026-05-19 15:56:17 [INFO] Post-actiune | postura: Standing | stiffness[0]: 1.00 | life: solitary
+2026-05-19 15:56:17 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-19 16:00:05 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-19 16:00:06 [INFO] Robot identificat: NaoOne
+2026-05-19 16:00:06 [INFO] Proxy-uri de baza OK
+2026-05-19 16:00:06 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-19 16:00:07 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-19 16:00:07 [INFO] === CONECTARE REUSITA ===
+2026-05-19 16:00:11 [INFO] REMOTE MODE COMANDAT: ACTIVAT
+2026-05-19 16:00:16 [INFO] AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil
+2026-05-19 16:00:20 [INFO] Remote mode: wakeUp + Stand executat complet
+2026-05-19 16:00:20 [INFO] [THREAD] Bucla de control miscare pornita.
+2026-05-19 16:00:34 [INFO] REMOTE MODE COMANDAT: DEZACTIVAT
+2026-05-19 16:00:35 [INFO] [THREAD] Bucla de control oprita securizat.
+2026-05-19 16:00:35 [INFO] Remote mode oprit: stopMove executat complet
+2026-05-19 16:00:36 [INFO] AutonomousLife restaurat cu succes la starea 'interactive'
+2026-05-19 16:00:40 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-19 16:00:52 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-19 16:00:54 [INFO] --- ACTIUNE START: wave ---
+2026-05-19 16:00:58 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-19 16:01:20 [INFO] --- ACTIUNE START: guitar ---
+2026-05-19 16:01:44 [INFO] --- ACTIUNE STOP: guitar ---
+2026-05-19 16:02:49 [INFO] --- ACTIUNE START: sit ---
+2026-05-19 16:03:03 [INFO] --- ACTIUNE STOP: sit ---
+2026-05-19 16:09:21 [INFO] --- ACTIUNE START: stand ---
+2026-05-19 16:09:32 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-19 16:23:31 [INFO] REMOTE MODE COMANDAT: ACTIVAT
+2026-05-19 16:23:37 [INFO] AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil
+2026-05-19 16:23:42 [INFO] Remote mode: wakeUp + Stand executat complet
+2026-05-19 16:23:42 [INFO] [THREAD] Bucla de control miscare pornita.
+2026-05-19 16:24:15 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-19 16:24:15 [WARNING] SHUTDOWN comandat de la distanta!
+2026-05-19 16:24:20 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-19 16:24:21 [INFO] --- ACTIUNE STOP: shutdown ---
+2026-05-20 09:50:52 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 09:50:53 [INFO] Robot identificat: NaoOne
+2026-05-20 09:50:53 [INFO] Proxy-uri de baza OK
+2026-05-20 09:50:54 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 09:50:55 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 09:50:55 [INFO] === CONECTARE REUSITA ===
+2026-05-20 09:51:01 [INFO] REMOTE MODE COMANDAT: ACTIVAT
+2026-05-20 09:51:06 [INFO] AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil
+2026-05-20 09:51:10 [INFO] Remote mode: wakeUp + Stand executat complet
+2026-05-20 09:51:10 [INFO] [THREAD] Bucla de control miscare pornita.
+2026-05-20 09:51:55 [INFO] --- ACTIUNE START: sit ---
+2026-05-20 09:52:01 [INFO] REMOTE MODE COMANDAT: DEZACTIVAT
+2026-05-20 09:52:01 [INFO] [THREAD] Bucla de control oprita securizat.
+2026-05-20 09:52:02 [INFO] Remote mode oprit: stopMove executat complet
+2026-05-20 09:52:03 [INFO] AutonomousLife restaurat cu succes la starea 'interactive'
+2026-05-20 09:52:13 [INFO] --- ACTIUNE STOP: sit ---
+2026-05-20 09:52:42 [INFO] --- ACTIUNE START: stand ---
+2026-05-20 09:52:53 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-20 11:09:58 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 11:09:59 [INFO] Robot identificat: NaoOne
+2026-05-20 11:09:59 [INFO] Proxy-uri de baza OK
+2026-05-20 11:09:59 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 11:10:00 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 11:10:00 [INFO] === CONECTARE REUSITA ===
+2026-05-20 11:23:45 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 11:23:46 [INFO] Robot identificat: NaoOne
+2026-05-20 11:23:46 [INFO] Proxy-uri de baza OK
+2026-05-20 11:23:46 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 11:23:47 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 11:23:47 [INFO] === CONECTARE REUSITA ===
+2026-05-20 11:36:19 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 11:36:19 [INFO] Robot identificat: NaoOne
+2026-05-20 11:36:19 [INFO] Proxy-uri de baza OK
+2026-05-20 11:36:19 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 11:36:20 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 11:36:20 [INFO] === CONECTARE REUSITA ===
+2026-05-20 12:43:35 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 12:43:36 [INFO] Robot identificat: NaoOne
+2026-05-20 12:43:36 [INFO] Proxy-uri de baza OK
+2026-05-20 12:43:36 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 12:43:37 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 12:43:38 [INFO] === CONECTARE REUSITA ===
+2026-05-20 12:44:05 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 12:44:06 [INFO] Robot identificat: NaoOne
+2026-05-20 12:44:06 [INFO] Proxy-uri de baza OK
+2026-05-20 12:44:06 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 12:44:07 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 12:44:07 [INFO] === CONECTARE REUSITA ===
+2026-05-20 12:47:51 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 12:47:52 [INFO] Robot identificat: NaoOne
+2026-05-20 12:47:52 [INFO] Proxy-uri de baza OK
+2026-05-20 12:47:53 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 12:47:54 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 12:47:54 [INFO] === CONECTARE REUSITA ===
+2026-05-20 12:54:12 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 12:54:12 [INFO] Robot identificat: NaoOne
+2026-05-20 12:54:12 [INFO] Proxy-uri de baza OK
+2026-05-20 12:54:12 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 12:54:13 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 12:54:13 [INFO] === CONECTARE REUSITA ===
