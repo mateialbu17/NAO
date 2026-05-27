@@ -141,3 +141,222 @@
 2026-05-20 12:54:12 [INFO] ALSpeechRecognition nativ pus pe pauza.
 2026-05-20 12:54:13 [INFO] TTS nativ: volum setat la 0 (mut)
 2026-05-20 12:54:13 [INFO] === CONECTARE REUSITA ===
+2026-05-20 13:25:18 [INFO] 
+============================================================
+=== START SESIUNE NOUA DE CONECTARE la IP: 192.168.1.238 ===
+============================================================
+2026-05-20 13:25:19 [INFO] Robot identificat: NaoOne
+2026-05-20 13:25:19 [INFO] Proxy-uri de baza OK
+2026-05-20 13:25:19 [INFO] ALSpeechRecognition nativ pus pe pauza.
+2026-05-20 13:25:20 [INFO] TTS nativ: volum setat la 0 (mut)
+2026-05-20 13:25:21 [INFO] === CONECTARE REUSITA ===
+2026-05-20 13:25:32 [INFO] REMOTE MODE COMANDAT: ACTIVAT
+2026-05-20 13:25:37 [INFO] AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil
+2026-05-20 13:25:41 [INFO] Remote mode: wakeUp + Stand executat complet
+2026-05-20 13:25:41 [INFO] [THREAD] Bucla de control miscare pornita.
+2026-05-20 13:26:33 [INFO] REMOTE MODE COMANDAT: DEZACTIVAT
+2026-05-20 13:26:34 [INFO] [THREAD] Bucla de control oprita securizat.
+2026-05-20 13:26:34 [INFO] Remote mode oprit: stopMove executat complet
+2026-05-20 13:26:35 [INFO] AutonomousLife restaurat cu succes la starea 'interactive'
+2026-05-20 13:26:37 [INFO] --- ACTIUNE START: sit ---
+2026-05-20 13:26:48 [INFO] --- ACTIUNE STOP: sit ---
+2026-05-20 13:26:50 [INFO] --- ACTIUNE START: stand ---
+2026-05-20 13:27:03 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-20 13:27:22 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-20 13:27:34 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-20 13:27:37 [INFO] --- ACTIUNE START: presentation ---
+2026-05-20 13:27:37 [INFO] --- ACTIUNE STOP: presentation ---
+2026-05-20 13:27:38 [INFO] --- ACTIUNE START: wave ---
+2026-05-20 13:27:43 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-20 13:27:45 [INFO] --- ACTIUNE START: wave ---
+2026-05-20 13:27:49 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-20 13:27:52 [INFO] --- ACTIUNE START: guitar ---
+2026-05-20 13:28:16 [INFO] --- ACTIUNE STOP: guitar ---
+2026-05-20 13:28:19 [INFO] REMOTE MODE COMANDAT: ACTIVAT
+2026-05-20 13:28:25 [INFO] AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil
+2026-05-20 13:28:29 [INFO] Remote mode: wakeUp + Stand executat complet
+2026-05-20 13:28:29 [INFO] [THREAD] Bucla de control miscare pornita.
+2026-05-20 13:28:38 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:28:39 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:28:42 [INFO] REMOTE MODE COMANDAT: DEZACTIVAT
+2026-05-20 13:28:42 [INFO] [THREAD] Bucla de control oprita securizat.
+2026-05-20 13:28:43 [INFO] Remote mode oprit: stopMove executat complet
+2026-05-20 13:28:43 [INFO] AutonomousLife restaurat cu succes la starea 'interactive'
+2026-05-20 13:34:25 [INFO] REMOTE MODE COMANDAT: ACTIVAT
+2026-05-20 13:34:31 [INFO] AutonomousLife setat pe 'disabled' pentru a permite remote mode stabil
+2026-05-20 13:34:35 [INFO] Remote mode: wakeUp + Stand executat complet
+2026-05-20 13:34:35 [INFO] [THREAD] Bucla de control miscare pornita.
+2026-05-20 13:34:35 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:34:41 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:34:42 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:34:43 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:34:44 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:35:11 [WARNING] [SONAR] Obstacol detectat in apropiere sub limita de protectie!
+2026-05-20 13:35:51 [INFO] REMOTE MODE COMANDAT: DEZACTIVAT
+2026-05-20 13:35:51 [INFO] [THREAD] Bucla de control oprita securizat.
+2026-05-20 13:35:51 [INFO] Remote mode oprit: stopMove executat complet
+2026-05-20 13:35:52 [INFO] AutonomousLife restaurat cu succes la starea 'interactive'
+2026-05-20 13:35:56 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-20 13:35:56 [WARNING] SHUTDOWN comandat de la distanta!
+2026-05-20 13:36:04 [INFO] --- ACTIUNE STOP: shutdown ---
+2026-05-22 10:45:05 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 10:45:07 [INFO] === CONECTARE REUSITA ===
+2026-05-22 10:59:01 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 10:59:02 [INFO] === CONECTARE REUSITA ===
+2026-05-22 11:07:56 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 11:07:58 [INFO] === CONECTARE REUSITA ===
+2026-05-22 11:08:30 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 11:08:32 [INFO] === CONECTARE REUSITA ===
+2026-05-22 12:31:50 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 12:31:51 [INFO] === CONECTARE REUSITA ===
+2026-05-22 12:41:49 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 12:41:51 [INFO] === CONECTARE REUSITA ===
+2026-05-22 12:48:08 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 12:48:08 [INFO] === CONECTARE REUSITA ===
+2026-05-22 12:59:02 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 12:59:02 [INFO] === CONECTARE REUSITA ===
+2026-05-22 12:59:35 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 12:59:36 [INFO] === CONECTARE REUSITA ===
+2026-05-22 13:05:21 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 13:05:23 [INFO] === CONECTARE REUSITA ===
+2026-05-22 13:07:47 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-22 13:07:47 [WARNING] SHUTDOWN comandat!
+2026-05-22 13:07:55 [INFO] --- ACTIUNE STOP: shutdown ---
+2026-05-22 13:08:27 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 13:08:32 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+2026-05-22 13:08:32 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 135, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+
+2026-05-22 13:11:09 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 13:11:12 [INFO] === CONECTARE REUSITA ===
+2026-05-22 13:40:23 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 13:40:24 [INFO] === CONECTARE REUSITA ===
+2026-05-22 14:38:01 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 14:38:01 [INFO] === CONECTARE REUSITA ===
+2026-05-22 14:42:49 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 14:42:51 [INFO] === CONECTARE REUSITA ===
+2026-05-22 14:55:07 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 14:55:09 [INFO] === CONECTARE REUSITA ===
+2026-05-22 14:56:17 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 14:56:19 [INFO] === CONECTARE REUSITA ===
+2026-05-22 15:11:32 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 15:11:33 [INFO] === CONECTARE REUSITA ===
+2026-05-22 15:22:58 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 15:22:59 [INFO] === CONECTARE REUSITA ===
+2026-05-22 15:31:00 [ERROR] Eroare salvare profile: 'ascii' codec can't encode character u'\u0103' in position 42: ordinal not in range(128)
+2026-05-22 15:32:09 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 15:32:11 [INFO] === CONECTARE REUSITA ===
+2026-05-22 15:32:14 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 15:32:15 [INFO] === CONECTARE REUSITA ===
+2026-05-22 15:51:56 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 15:51:57 [INFO] === CONECTARE REUSITA ===
+2026-05-22 15:59:53 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-22 15:59:54 [INFO] === CONECTARE REUSITA ===
+2026-05-25 13:34:48 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-25 13:34:51 [INFO] === CONECTARE REUSITA ===
+2026-05-25 14:00:25 [INFO] --- ACTIUNE START: sit ---
+2026-05-25 14:00:36 [INFO] --- ACTIUNE STOP: sit ---
+2026-05-25 14:20:45 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-25 14:20:47 [INFO] === CONECTARE REUSITA ===
+2026-05-25 14:23:03 [INFO] --- ACTIUNE START: sit ---
+2026-05-25 14:23:15 [INFO] --- ACTIUNE STOP: sit ---
+2026-05-25 14:23:28 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-25 14:23:28 [WARNING] SHUTDOWN comandat!
+2026-05-25 14:23:34 [INFO] --- ACTIUNE STOP: shutdown ---
+2026-05-27 11:13:57 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-27 11:14:02 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+2026-05-27 11:14:02 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 135, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+
+2026-05-27 11:14:26 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-27 11:14:27 [INFO] === CONECTARE REUSITA ===
+2026-05-27 11:14:35 [INFO] --- ACTIUNE START: stand ---
+2026-05-27 11:14:46 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-27 11:16:41 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-27 11:16:41 [WARNING] SHUTDOWN comandat!
+2026-05-27 11:16:49 [INFO] --- ACTIUNE STOP: shutdown ---
+2026-05-27 11:42:15 [INFO] === CONECTARE la IP: 10.222.226.99 ===
+2026-05-27 11:42:17 [INFO] === CONECTARE REUSITA ===
+2026-05-27 11:42:30 [INFO] --- ACTIUNE START: stand ---
+2026-05-27 11:42:34 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-27 11:43:47 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 11:43:51 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 11:45:08 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 11:45:12 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 11:45:20 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 11:45:25 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 11:45:31 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 11:45:36 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 11:45:43 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-27 11:45:59 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-27 11:47:26 [INFO] === CONECTARE la IP: 10.222.226.99 ===
+2026-05-27 11:47:27 [INFO] === CONECTARE REUSITA ===
+2026-05-27 11:48:40 [INFO] === CONECTARE la IP: 10.222.226.99 ===
+2026-05-27 11:48:44 [INFO] === CONECTARE REUSITA ===
+2026-05-27 11:49:34 [INFO] --- ACTIUNE START: guitar ---
+2026-05-27 11:49:59 [INFO] --- ACTIUNE STOP: guitar ---
+2026-05-27 11:51:31 [INFO] === CONECTARE la IP: 10.222.226.99 ===
+2026-05-27 11:51:32 [INFO] === CONECTARE REUSITA ===
+2026-05-27 11:53:00 [INFO] --- ACTIUNE START: sit ---
+2026-05-27 11:53:14 [INFO] --- ACTIUNE STOP: sit ---
+2026-05-27 11:53:16 [INFO] --- ACTIUNE START: stand ---
+2026-05-27 11:53:27 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-27 11:55:15 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-27 11:55:28 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-27 11:55:35 [INFO] --- ACTIUNE START: guitar ---
+2026-05-27 11:56:01 [INFO] --- ACTIUNE STOP: guitar ---
+2026-05-27 11:56:05 [INFO] --- ACTIUNE START: squats ---
+2026-05-27 11:56:55 [INFO] --- ACTIUNE STOP: squats ---
+2026-05-27 11:57:03 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-27 11:57:17 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-27 11:57:20 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-27 11:57:33 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-27 11:57:42 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-27 11:57:55 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-27 11:57:58 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-27 11:58:11 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-27 11:58:12 [INFO] --- ACTIUNE START: dance_show ---
+2026-05-27 11:58:24 [INFO] --- ACTIUNE STOP: dance_show ---
+2026-05-27 11:58:27 [INFO] --- ACTIUNE START: guitar ---
+2026-05-27 11:58:51 [INFO] --- ACTIUNE STOP: guitar ---
+2026-05-27 11:59:38 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 11:59:43 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 11:59:49 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 11:59:53 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 12:00:21 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 12:00:25 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 12:00:29 [INFO] --- ACTIUNE START: taichi ---
+2026-05-27 12:00:51 [INFO] --- ACTIUNE STOP: taichi ---
+2026-05-27 12:01:01 [INFO] --- ACTIUNE START: sit ---
+2026-05-27 12:01:13 [INFO] --- ACTIUNE STOP: sit ---
+2026-05-27 12:01:24 [INFO] --- ACTIUNE START: stand ---
+2026-05-27 12:01:35 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-27 12:03:03 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 12:03:07 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 12:06:11 [INFO] === CONECTARE la IP: 10.222.226.99 ===
+2026-05-27 12:06:17 [INFO] === CONECTARE REUSITA ===
+2026-05-27 12:07:59 [INFO] === CONECTARE la IP: 10.222.226.99 ===
+2026-05-27 12:08:05 [INFO] === CONECTARE REUSITA ===
+2026-05-27 12:08:30 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 12:08:35 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 12:08:42 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 12:08:47 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 12:09:24 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-27 12:09:24 [WARNING] SHUTDOWN comandat!
+2026-05-27 12:09:32 [INFO] --- ACTIUNE STOP: shutdown ---

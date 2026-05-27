@@ -375,10 +375,12 @@ input[type="text"] { width: 100%; padding: 12px; background: #2c3036; border: 1p
     display: flex;
     flex-direction: column;
     gap: 12px;
-    height: 100%; /* Se adapteaza perfect in grid */
+    height: calc(100vh - 90px);
     overflow-y: auto;
+    overflow-x: hidden;
 }
 .chat-sidebar-panel::-webkit-scrollbar { width: 4px; }
+.chat-sidebar-panel::-webkit-scrollbar-thumb { background: #495057; border-radius: 3px; }
 
 /* Card info */
 .chat-info-card {
@@ -469,4 +471,14 @@ input[type="text"] { width: 100%; padding: 12px; background: #2c3036; border: 1p
     }
     .chat-panel { height: 70vh; }
     .chat-sidebar-panel { height: auto; }
+}
+
+/* Fix grid chat tab */
+#chat.main.active {
+    display: grid !important;
+    grid-template-columns: 1fr 300px !important;
+    gap: 20px;
+    height: calc(100vh - 50px);
+    padding: 20px 25px;
+    align-items: start;
 }

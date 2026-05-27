@@ -5,39 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NAO Control Panel</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=6">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=8">
     <style>
-        /* --- LANGUAGE SWITCHER --- */
-        .lang-switcher {
-            display: flex;
-            gap: 3px;
-            background: var(--bg);
-            border-radius: 8px;
-            padding: 3px;
-            border: 1px solid var(--border);
-            margin-right: 8px;
-        }
-        .lang-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.2s;
-            letter-spacing: 0.06em;
-            font-family: inherit;
-        }
-        .lang-btn.active {
-            background: var(--primary);
-            color: white;
-        }
-        .lang-btn:hover:not(.active) {
-            color: white;
-            background: rgba(255,255,255,0.08);
-        }
+        .lang-switcher { display:flex; gap:3px; background:var(--bg); border-radius:8px; padding:3px; border:1px solid var(--border); margin-right:8px; }
+        .lang-btn { background:transparent; border:none; color:var(--text-muted); font-size:0.72rem; font-weight:700; padding:4px 10px; border-radius:5px; cursor:pointer; transition:all 0.2s; letter-spacing:0.06em; font-family:inherit; }
+        .lang-btn.active { background:var(--primary); color:white; }
+        .lang-btn:hover:not(.active) { color:white; background:rgba(255,255,255,0.08); }
+
+        /* ---- AUTISM TAB ---- */
+        .autism-shell { display:grid; grid-template-columns: 320px 1fr; gap:20px; height:calc(100vh - 90px); }
+        .profiles-list { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:15px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+        .profile-item { padding:12px; background:rgba(0,0,0,0.2); border:1px solid var(--border); border-radius:6px; cursor:pointer; transition:0.2s; position:relative; }
+        .profile-item:hover { background:rgba(255,255,255,0.05); }
+        .profile-item.active { border-color:var(--primary); background:rgba(14,165,233,0.1); }
+
+        /* Buton stergere profil */
+        .btn-delete-prof { background:transparent; border:none; color:var(--danger); cursor:pointer; opacity:0.5; padding:4px 8px; border-radius:4px; font-size:1rem; transition:0.2s; margin-left:auto; }
+        .btn-delete-prof:hover { opacity:1; background:rgba(239, 68, 68, 0.2); transform:scale(1.1); }
+
+        .profile-form { background:rgba(0,0,0,0.2); padding:12px; border-radius:6px; border:1px solid var(--border); margin-bottom:10px; }
+        .profile-form input { width:100%; padding:8px; margin-bottom:8px; background:#1a1d21; border:1px solid var(--border); color:white; border-radius:4px; font-size:0.85rem; }
+        .autism-eval-area { background:var(--card); border:1px solid var(--border); border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
+        .eval-header { padding:15px; border-bottom:1px solid var(--border); background:rgba(0,0,0,0.2); display:flex; justify-content:space-between; align-items:center; }
+        .autism-chat-feed { flex:1; overflow-y:auto; padding:15px; display:flex; flex-direction:column; gap:10px; }
+        .eval-results { padding:15px; background:#1a1d21; border-top:1px solid var(--border); display:none; }
+        .badge-nivel { padding:4px 8px; border-radius:4px; font-weight:700; font-size:0.8rem; }
+        .bg-scazut { background:var(--success); color:white; }
+        .bg-usor { background:var(--primary); color:white; }
+        .bg-moderat { background:var(--warning); color:white; }
+        .bg-ridicat { background:var(--danger); color:white; }
+
+        /* Butoane custom extra */
+        .btn-pause { background:var(--warning); color:white; border:none; padding:6px 12px; border-radius:6px; font-size:0.85rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s; }
+        .btn-pause:hover { background:#d97706; }
+        .btn-reset { background:transparent; border:1px solid var(--text-muted); color:var(--text-muted); padding:6px 12px; border-radius:6px; font-size:0.85rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s; }
+        .btn-reset:hover { border-color:white; color:white; }
     </style>
 </head>
 <body>
@@ -60,6 +62,7 @@
         <div class="nav-item" onclick="setTab('event', event)"><span>✨</span> Fun & Show</div>
         <div class="nav-item" onclick="setTab('tele', event)"><span>📊</span> Telemetrie</div>
         <div class="nav-item" onclick="setTab('chat', event)"><span>💬</span> Comunicare</div>
+        <div class="nav-item" onclick="setTab('autism', event)"><span>🧠</span> Evaluare Autism</div>
         <div class="nav-item" onclick="setTab('adv', event)"><span>⚙️</span> Sistem</div>
 
         <div class="status-box">
@@ -85,9 +88,7 @@
                         <div id="headNeedle" class="robot-head"></div>
                     </div>
                     <div style="position:absolute; top:50%; left:50%; width:6px; height:6px; background:rgba(255,255,255,0.8); transform:translate(-50%,-50%); border-radius:50%;"></div>
-                    <div class="trajectory-view">
-                        <div class="trajectory-plane"><div class="track-path" id="trackPath"></div></div>
-                    </div>
+                    <div class="trajectory-view"><div class="trajectory-plane"><div class="track-path" id="trackPath"></div></div></div>
                     <div class="switch-cam-btn" onclick="switchCamera()">↻</div>
                     <img id="camImg" style="width:100%; height:100%; object-fit:cover;" src="" alt="NO SIGNAL">
                     <div class="hud-overlay">
@@ -111,9 +112,7 @@
                     <label>Viteză</label><span id="lblSpeed" style="color:var(--primary); font-weight:600;">50%</span>
                 </div>
                 <input type="range" min="10" max="100" value="50" oninput="updateSpeed(this.value)">
-                <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                    <label>Volum</label>
-                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><label>Volum</label></div>
                 <input type="range" id="volInput" min="0" max="100" value="60" onchange="setCfg('vol', this.value)">
                 <hr style="border:0; border-top:1px solid var(--border); margin:20px 0;">
                 <button id="btnRemote" class="btn-act btn-remote-off" onclick="toggleRemote()">Activare Remote Mode</button>
@@ -133,35 +132,32 @@
         <div class="fun-dashboard">
             <div class="tickle-card">
                 <div class="tickle-info">
-                    <h2>👋 Senzor Gâdilat (Head Touch)</h2>
-                    <small style="color:var(--text-muted)">Activează reacțiile robotului la atingerea senzorului de pe cap.</small>
+                    <h2>👋 Senzor Gâdilat</h2>
+                    <small style="color:var(--text-muted)">Activează reacțiile la atingerea capului.</small>
                 </div>
                 <button id="btnTickle" class="btn-tickle-toggle" onclick="toggleTickle()">OFF</button>
             </div>
             <div class="fun-grid">
                 <div class="fun-col-card">
-                    <h2 style="border-color: #f59e0b;">🎭 Show Principal</h2>
-                    <button class="btn-act event-btn-main" onclick="act('dance_show')">
-                        🎵 Start Dans + Muzică
-                        <small style="display:block; margin-top:5px; font-weight:400; font-size:0.8rem;">Demonstrație completă</small>
-                    </button>
+                    <h2 style="border-color:#f59e0b;">🎭 Show Principal</h2>
+                    <button class="btn-act event-btn-main" onclick="act('dance_show')">🎵 Start Dans + Muzică<small style="display:block; margin-top:5px; font-weight:400; font-size:0.8rem;">Demonstrație completă</small></button>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                         <button class="btn-act sec" onclick="act('presentation')">Prezentare</button>
                         <button class="btn-act sec" onclick="act('wave')">Salut</button>
                     </div>
                 </div>
                 <div class="fun-col-card">
-                    <h2 style="border-color: #8b5cf6;">🎸 Artist & Muzică</h2>
-                    <button class="btn-act sec" style="background: linear-gradient(90deg, #7c3aed, #8b5cf6); color:white; border:none;" onclick="act('sax')">🎷 Cântă la Saxofon</button>
-                    <button class="btn-act sec" style="background: linear-gradient(90deg, #db2777, #ec4899); color:white; border:none;" onclick="act('guitar')">🎸 Cântă la Chitară</button>
+                    <h2 style="border-color:#8b5cf6;">🎸 Artist & Muzică</h2>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #7c3aed, #8b5cf6); color:white; border:none;" onclick="act('sax')">🎷 Cântă la Saxofon</button>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #db2777, #ec4899); color:white; border:none;" onclick="act('guitar')">🎸 Cântă la Chitară</button>
                     <button class="btn-act sec" onclick="act('sing')">🎤 Solo Vocal</button>
-                    <button class="btn-act sec" style="border:1px dashed var(--guide); color:var(--guide);" onclick="act('disco')">✨ Disco Eyes (10s)</button>
+                    <button class="btn-act sec" style="border:1px dashed var(--guide); color:var(--guide);" onclick="act('disco')">✨ Disco Eyes</button>
                 </div>
                 <div class="fun-col-card">
-                    <h2 style="border-color: #10b981;">🏋️ Sport & Fun</h2>
-                    <button class="btn-act sec" style="background: linear-gradient(90deg, #ea580c, #f97316); color:white; border:none;" onclick="act('squats')">🏋️ 10 Genoflexiuni</button>
+                    <h2 style="border-color:#10b981;">🏋️ Sport & Fun</h2>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #ea580c, #f97316); color:white; border:none;" onclick="act('squats')">🏋️ 10 Genoflexiuni</button>
                     <button class="btn-act sec" onclick="act('taichi')">🧘 Tai Chi Slow</button>
-                    <button class="btn-act sec" style="background: linear-gradient(90deg, #059669, #10b981); color:white; border:none;" onclick="act('zombie')">🧟 Zombie Walk</button>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #059669, #10b981); color:white; border:none;" onclick="act('zombie')">🧟 Zombie Walk</button>
                     <button class="btn-act sec" onclick="act('selfie')">📸 Pose Selfie</button>
                 </div>
             </div>
@@ -188,46 +184,27 @@
         </div>
     </div>
 
-    <!-- ============================================================
-         TAB COMUNICARE — REDESENAT COMPLET
-    ============================================================ -->
     <div class="main full-col" id="chat">
-        <div class="chat-shell">
-
-            <!-- STANGA: panoul de conversatie -->
+        <div id="chatGrid" style="display:grid; grid-template-columns:1fr 300px; gap:20px; height:calc(100vh - 90px);">
             <div class="chat-panel">
-
-                <!-- Status bar NAO -->
                 <div class="nao-status-bar" id="naoStatusBar">
                     <div class="nao-status-left">
                         <div class="nao-avatar-sm">🤖</div>
-                        <div>
-                            <div class="nao-status-name">NAO</div>
-                            <div class="nao-status-state" id="naoStateLabel">Inactiv</div>
-                        </div>
+                        <div><div class="nao-status-name">NAO</div><div class="nao-status-state" id="naoStateLabel">Inactiv</div></div>
                     </div>
                     <div class="nao-status-right">
-                        <!-- Indicator vizual stare -->
                         <div class="state-indicator" id="stateIndicator">
                             <div class="state-dot" id="stateDot"></div>
-                            <div class="waveform-bars" id="waveformBars">
-                                <span></span><span></span><span></span><span></span><span></span>
-                            </div>
+                            <div class="waveform-bars" id="waveformBars"><span></span><span></span><span></span><span></span><span></span></div>
                         </div>
-
-                        <!-- Language Switcher — inainte de butoanele Start/Stop -->
                         <div class="lang-switcher" id="langSwitcher">
                             <button class="lang-btn active" id="langRO" onclick="setLanguage('RO')">RO</button>
                             <button class="lang-btn" id="langEN" onclick="setLanguage('EN')">EN</button>
                         </div>
-
-                        <!-- Butoane control server -->
                         <button class="chat-ctrl-btn start" id="btnChatStart" onclick="startNaoChat()">▶ Start</button>
                         <button class="chat-ctrl-btn stop"  id="btnChatStop"  onclick="stopNaoChat()" style="display:none">■ Stop</button>
                     </div>
                 </div>
-
-                <!-- Feed mesaje -->
                 <div class="chat-feed" id="chatFeed">
                     <div class="chat-empty" id="chatEmpty">
                         <div class="chat-empty-icon">🤖</div>
@@ -235,71 +212,98 @@
                         <small>Robotul ascultă automat când termini de vorbit</small>
                     </div>
                 </div>
-
-                <!-- Input TTS manual (pastreaza functionalitatea veche) -->
                 <div class="chat-input-row">
                     <input type="text" id="ttsMsg" placeholder="Scrie un mesaj pentru NAO...">
                     <button class="btn-send" onclick="say()">Trimite</button>
                 </div>
             </div>
-
-            <!-- DREAPTA: panou lateral info + TTS manual -->
             <div class="chat-sidebar-panel">
-
-                <!-- Card stare detaliata -->
                 <div class="chat-info-card" id="chatStateCard">
                     <div class="cic-label">STARE CURENTĂ</div>
                     <div class="cic-state" id="cicState">IDLE</div>
                     <div class="cic-desc" id="cicDesc">Serverul de voce nu este activ</div>
                     <div class="cic-led-row">
-                        <div class="cic-led" id="ledListening" title="Ascultă">
-                            <div class="led-dot blue"></div>
-                            <span>Ascultă</span>
-                        </div>
-                        <div class="cic-led" id="ledProcessing" title="Procesează">
-                            <div class="led-dot purple"></div>
-                            <span>Procesează</span>
-                        </div>
-                        <div class="cic-led" id="ledSpeaking" title="Vorbește">
-                            <div class="led-dot green"></div>
-                            <span>Vorbește</span>
-                        </div>
+                        <div class="cic-led" id="ledListening"><div class="led-dot blue"></div><span>Ascultă</span></div>
+                        <div class="cic-led" id="ledProcessing"><div class="led-dot purple"></div><span>Procesează</span></div>
+                        <div class="cic-led" id="ledSpeaking"><div class="led-dot green"></div><span>Vorbește</span></div>
                     </div>
                 </div>
-
-                <!-- Card statistici sesiune -->
                 <div class="chat-info-card">
                     <div class="cic-label">SESIUNE</div>
                     <div class="chat-stats">
-                        <div class="chat-stat">
-                            <div class="stat-val" id="statMsgs">0</div>
-                            <div class="stat-lbl">mesaje</div>
-                        </div>
-                        <div class="chat-stat">
-                            <div class="stat-val" id="statDur">0:00</div>
-                            <div class="stat-lbl">durată</div>
-                        </div>
+                        <div class="chat-stat"><div class="stat-val" id="statMsgs">0</div><div class="stat-lbl">mesaje</div></div>
+                        <div class="chat-stat"><div class="stat-val" id="statDur">0:00</div><div class="stat-lbl">durată</div></div>
                     </div>
                 </div>
-
-                <!-- Card threshold VAD -->
                 <div class="chat-info-card">
                     <div class="cic-label">SENSIBILITATE MICROFON</div>
                     <div style="display:flex; justify-content:space-between; margin:10px 0 4px; font-size:0.8rem;">
-                        <span style="color:var(--text-muted)">Prag VAD</span>
-                        <span id="threshVal" style="color:var(--primary); font-weight:600;">500</span>
+                        <span style="color:var(--text-muted)">Prag VAD</span><span id="threshVal" style="color:var(--primary); font-weight:600;">500</span>
                     </div>
                     <input type="range" min="100" max="1500" value="500" step="50" id="threshSlider" oninput="updateThreshold(this.value)">
-                    <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-muted); margin-top:2px;">
-                        <span>Sensibil</span><span>Robust</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main full-col" id="autism">
+        <div class="autism-shell">
+            <div class="profiles-list">
+                <h3 style="margin:0 0 10px; font-size:1rem;">👩‍⚕️ Subiecți Evaluare</h3>
+                <div class="profile-form">
+                    <input type="text" id="profNume" placeholder="Nume (ex: Popescu)">
+                    <input type="text" id="profPrenume" placeholder="Prenume (ex: Andrei)">
+                    <input type="number" id="profVarsta" placeholder="Vârsta">
+                    <button class="btn-act" style="padding:6px; margin:0; font-size:0.8rem;" onclick="addProfile()">+ Adaugă Profil</button>
+                </div>
+                <div id="profilesContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div class="autism-eval-area">
+                <div class="eval-header">
+                    <div>
+                        <h2 style="margin:0; border:none; padding:0; font-size:1.1rem; color:var(--primary);">Sesiune Evaluare</h2>
+                        <small style="color:var(--text-muted);" id="lblSelectedProfile">Niciun profil selectat</small>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <span id="autismProgress" style="font-size:0.85rem; font-weight:600; color:var(--text-muted); margin-right:5px;">0 / 10 întrebări</span>
+
+                        <button class="btn-reset" id="btnEvalReset" style="display:none;" onclick="resetEvaluareUI()">🔄 Resetare Chat</button>
+                        <button class="btn-pause" id="btnEvalPause" style="display:none;" onclick="togglePauseEvaluare()">⏸ Pauză</button>
+                        <button class="chat-ctrl-btn stop" id="btnEvalStop" style="display:none;" onclick="stopEvaluare()">■ Oprește</button>
+                        <button class="chat-ctrl-btn start" id="btnEvalStart" onclick="startEvaluare()">▶ Start Eval</button>
                     </div>
                 </div>
 
-            </div>
+                <div class="autism-chat-feed" id="autismChatFeed">
+                    <div class="chat-empty">
+                        <div class="chat-empty-icon">🧠</div>
+                        <div>Selectează un profil și apasă <strong>Start Eval</strong></div>
+                        <small>NAO va conduce conversația și va adresa întrebările automat.</small>
+                    </div>
+                </div>
 
+                <div class="eval-results" id="evalResultsPanel">
+                    <h3 style="margin:0 0 15px; font-size:1rem; border-bottom:1px solid var(--border); padding-bottom:10px;">📊 Rezultat Analiză Gemini</h3>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                        <div style="background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; border:1px solid var(--border);">
+                            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;">SCOR TOTAL</div>
+                            <div style="font-size:1.8rem; font-weight:700; color:white;"><span id="resScor">0</span><span style="font-size:1rem; color:var(--text-muted);">/30</span></div>
+                        </div>
+                        <div style="background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; border:1px solid var(--border);">
+                            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;">NIVEL ESTIMAT</div>
+                            <div style="font-size:1.4rem; font-weight:700; text-transform:uppercase;" id="resNivel">--</div>
+                        </div>
+                    </div>
+                    <div style="background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; border:1px solid var(--border); margin-bottom:15px;">
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;">OBSERVAȚII</div>
+                        <ul id="resObs" style="margin:0; padding-left:20px; font-size:0.85rem; color:white; line-height:1.5;"></ul>
+                    </div>
+                    <button class="btn-act" id="btnSaveEval" onclick="saveEvaluare()">💾 Salvează în Fișa Profilului</button>
+                </div>
+            </div>
         </div>
     </div>
-    <!-- ============================================================ -->
 
     <div class="main full-col" id="adv">
         <div class="card">
@@ -314,51 +318,36 @@
     <div id="actionPopup" class="action-popup">
         <div class="ap-icon">🤖</div>
         <div class="ap-content">
-            <div class="ap-header">
-                <span id="apTitle">Acțiune în desfășurare...</span>
-                <span id="apTime">00:00</span>
-            </div>
-            <div class="ap-progress-bg">
-                <div id="apBar" class="ap-progress-fill"></div>
-            </div>
+            <div class="ap-header"><span id="apTitle">Acțiune...</span><span id="apTime">00:00</span></div>
+            <div class="ap-progress-bg"><div id="apBar" class="ap-progress-fill"></div></div>
         </div>
         <button class="ap-stop-btn" onclick="stopAction()">⏹ STOP</button>
     </div>
 
-    <script src="{{ url_for('static', filename='script.js') }}?v=6"></script>
-
+    <script src="{{ url_for('static', filename='script.js') }}?v=7"></script>
     <script>
-        /* ---- TICKLE ---- */
-        let tickleState = false;
-        function toggleTickle() {
-            tickleState = !tickleState;
-            updateTickleBtn();
-            fetch('/api/toggle_tickle', {method: 'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'state='+tickleState});
-        }
-        function updateTickleBtn() {
-            let b = document.getElementById('btnTickle');
-            if(tickleState) { b.innerText = "ACTIV"; b.classList.add('active'); }
-            else { b.innerText = "OFF"; b.classList.remove('active'); }
+        let tickleState=false;
+        function toggleTickle(){
+            tickleState=!tickleState;
+            let b=document.getElementById('btnTickle');
+            if(tickleState){b.innerText="ACTIV";b.classList.add('active');}else{b.innerText="OFF";b.classList.remove('active');}
+            fetch('/api/toggle_tickle',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'state='+tickleState});
         }
 
-        /* ---- LANGUAGE SWITCHER ---- */
-        let currentLang = 'RO';
-
-        function setLanguage(lang) {
-            currentLang = lang;
-            document.getElementById('langRO').classList.toggle('active', lang === 'RO');
-            document.getElementById('langEN').classList.toggle('active', lang === 'EN');
-            fetch('/api/chat/language?lang=' + lang).catch(() => {});
+        let currentLang='RO';
+        function setLanguage(lang){
+            currentLang=lang;
+            document.getElementById('langRO').classList.toggle('active',lang==='RO');
+            document.getElementById('langEN').classList.toggle('active',lang==='EN');
+            fetch('/api/chat/language?lang='+lang).catch(()=>{});
         }
 
-        /* ---- CHAT NAO SERVER ---- */
-        let chatPollInterval = null;
-        let statsInterval = null;
-        let chatActive = false;
-        let sessionStart = null;
-        let msgCount = 0;
-        let lastLogId = null;
-        let naoIp = '';
+        let chatPollInterval=null;
+        let statsInterval=null;
+        let chatActive=false;
+        let sessionStart=null;
+        let msgCount=0;
+        let lastLogId=null;
 
         const STATE_CFG = {
             'IDLE':       { label: 'Inactiv',     desc: 'Aștept comanda de start',      dot: 'idle',       wave: false },
@@ -367,54 +356,33 @@
             'SPEAKING':   { label: 'Vorbește',    desc: 'NAO îți răspunde acum',         dot: 'speaking',   wave: false },
         };
 
-        let lastLedState = '';
         function applyState(state) {
-            if (state !== lastLedState) {
-                lastLedState = state;
-                fetch('/api/leds/state', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-                    body: 'state=' + state.toLowerCase()
-                }).catch(() => {});
-            }
-            const cfg = STATE_CFG[state] || STATE_CFG['IDLE'];
-
-            document.getElementById('naoStateLabel').textContent = cfg.label;
-
-            const dot = document.getElementById('stateDot');
-            dot.className = 'state-dot ' + cfg.dot;
-
-            const wf = document.getElementById('waveformBars');
-            wf.className = cfg.wave ? 'waveform-bars active' : 'waveform-bars';
-
-            document.getElementById('cicState').textContent = state;
-            document.getElementById('cicState').className = 'cic-state st-' + state.toLowerCase();
-            document.getElementById('cicDesc').textContent = cfg.desc;
-
-            ['ledListening','ledProcessing','ledSpeaking'].forEach(id => {
-                document.getElementById(id).classList.remove('led-active');
-            });
-            if (state === 'LISTENING')  document.getElementById('ledListening').classList.add('led-active');
-            if (state === 'PROCESSING') document.getElementById('ledProcessing').classList.add('led-active');
-            if (state === 'SPEAKING')   document.getElementById('ledSpeaking').classList.add('led-active');
+            fetch('/api/leds/state',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'state='+state.toLowerCase()}).catch(()=>{});
+            const cfg = STATE_CFG[state]||STATE_CFG['IDLE'];
+            document.getElementById('naoStateLabel').textContent=cfg.label;
+            document.getElementById('stateDot').className='state-dot '+cfg.dot;
+            document.getElementById('waveformBars').className=cfg.wave?'waveform-bars active':'waveform-bars';
+            document.getElementById('cicState').textContent=state;
+            document.getElementById('cicState').className='cic-state st-'+state.toLowerCase();
+            document.getElementById('cicDesc').textContent=cfg.desc;
+            ['ledListening','ledProcessing','ledSpeaking'].forEach(id=>document.getElementById(id).classList.remove('led-active'));
+            if(state==='LISTENING')document.getElementById('ledListening').classList.add('led-active');
+            if(state==='PROCESSING')document.getElementById('ledProcessing').classList.add('led-active');
+            if(state==='SPEAKING')document.getElementById('ledSpeaking').classList.add('led-active');
         }
 
-        function addChatMsg(who, text, isThinking) {
-            const feed = document.getElementById('chatFeed');
-            const empty = document.getElementById('chatEmpty');
+        function addChatMsg(who, text, feedId, isThinking) {
+            const feed = document.getElementById(feedId);
+            const empty = feed.querySelector('.chat-empty');
             if (empty) empty.remove();
 
             const wrap = document.createElement('div');
             wrap.className = 'chat-msg ' + (who === 'user' ? 'msg-user' : 'msg-nao');
-            if (isThinking) wrap.id = 'thinkingBubble';
-
-            if (who === 'nao') {
-                wrap.innerHTML = '<div class="msg-av">🤖</div>';
-            }
+            if (isThinking) wrap.id = 'thinkingBubble' + feedId;
+            if (who === 'nao') wrap.innerHTML = '<div class="msg-av">🤖</div>';
 
             const bubble = document.createElement('div');
             bubble.className = 'msg-bubble';
-
             if (isThinking) {
                 bubble.innerHTML = '<span class="think-dot"></span><span class="think-dot"></span><span class="think-dot"></span>';
             } else {
@@ -424,15 +392,14 @@
                 ts.textContent = new Date().toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'});
                 bubble.appendChild(ts);
             }
-
             wrap.appendChild(bubble);
             feed.appendChild(wrap);
             feed.scrollTop = feed.scrollHeight;
         }
 
-        function removeThinking() {
-            const t = document.getElementById('thinkingBubble');
-            if (t) t.remove();
+        function removeThinking(feedId) {
+            const t = document.getElementById('thinkingBubble' + feedId);
+            if(t) t.remove();
         }
 
         function updateSessionStats() {
@@ -445,82 +412,288 @@
             }
         }
 
-        function pollNaoStatus() {
-            fetch('/api/chat/status')
-                .then(r => r.json())
-                .then(data => {
-                    applyState(data.state || 'IDLE');
-
-                    // --- SINCRONIZARE LIVE PRAG VAD ---
-                    if (data.threshold) {
-                        const slider = document.getElementById('threshSlider');
-                        const lbl = document.getElementById('threshVal');
-
-                        // Actualizam slider-ul DOAR daca nu tragem de el in acel moment
-                        if (slider.value != data.threshold && document.activeElement !== slider) {
-                            slider.value = data.threshold;
-                            lbl.textContent = data.threshold;
-                        }
-                    }
-
-                    if (data.state === 'PROCESSING' && !document.getElementById('thinkingBubble')) {
-                        addChatMsg('nao', '', true);
-                    }
-                    if (data.state !== 'PROCESSING') {
-                        removeThinking();
-                    }
-
-                    if (data.log && data.log.id && data.log.id !== lastLogId) {
-                        lastLogId = data.log.id;
-                        removeThinking();
-                        if (data.log.user) { addChatMsg('user', data.log.user); msgCount++; }
-                        if (data.log.msg)  { addChatMsg('nao',  data.log.msg);  msgCount++; }
-                        updateSessionStats();
-                    }
-                })
-                .catch(() => {});
-        }
-
+        // CHAT NORMAL
         function startNaoChat() {
-            fetch('/api/chat/start')
-            .then(() => {
-            chatActive = true;
-            sessionStart = Date.now();
-            msgCount = 0;
-            lastLogId = null;
-            document.getElementById('btnChatStart').style.display = 'none';
-            document.getElementById('btnChatStop').style.display = 'inline-flex';
-            applyState('LISTENING');
-
-            // Oprim intervalele vechi inainte sa pornim altele noi
-            if(chatPollInterval) clearInterval(chatPollInterval);
-            if(statsInterval) clearInterval(statsInterval);
-
-            chatPollInterval = setInterval(pollNaoStatus, 800);
-            statsInterval = setInterval(updateSessionStats, 1000);
-        })
-        .catch(() => alert('Nu pot contacta Flask-ul. Verifica serverul.'));
-}
+            fetch('/api/chat/start').then(() => {
+                chatActive = true;
+                sessionStart = Date.now();
+                msgCount = 0;
+                lastLogId = null;
+                document.getElementById('chatFeed').innerHTML = '<div class="chat-empty"><div class="chat-empty-icon">🤖</div><div>NAO este pregătit.</div></div>';
+                document.getElementById('btnChatStart').style.display = 'none';
+                document.getElementById('btnChatStop').style.display = 'inline-flex';
+                applyState('LISTENING');
+                if(chatPollInterval) clearInterval(chatPollInterval);
+                if(statsInterval) clearInterval(statsInterval);
+                chatPollInterval = setInterval(pollChatGeneral, 800);
+                statsInterval = setInterval(updateSessionStats, 1000);
+            }).catch(() => alert('Eroare Flask.'));
+        }
 
         function stopNaoChat() {
             fetch('/api/chat/stop').catch(() => {});
             chatActive = false;
-
-            // Curatam ambele intervale ca sa nu "sugem" memorie
             clearInterval(chatPollInterval);
             clearInterval(statsInterval);
-            chatPollInterval = null;
-            statsInterval = null;
-
             document.getElementById('btnChatStart').style.display = 'inline-flex';
             document.getElementById('btnChatStop').style.display = 'none';
             applyState('IDLE');
-}
+        }
+
+        function pollChatGeneral() {
+            fetch('/api/chat/status').then(r=>r.json()).then(data=>{
+                applyState(data.state || 'IDLE');
+                if(data.threshold){
+                    const slider=document.getElementById('threshSlider');
+                    if(slider.value!=data.threshold && document.activeElement!==slider){
+                        slider.value=data.threshold; document.getElementById('threshVal').textContent=data.threshold;
+                    }
+                }
+                if(data.state==='PROCESSING' && !document.getElementById('thinkingBubblechatFeed')) addChatMsg('nao','','chatFeed',true);
+                if(data.state!=='PROCESSING') removeThinking('chatFeed');
+
+                if(data.log && data.log.id && data.log.id !== lastLogId){
+                    lastLogId = data.log.id;
+                    removeThinking('chatFeed');
+                    if(data.log.user){ addChatMsg('user',data.log.user,'chatFeed'); msgCount++; }
+                    if(data.log.msg){ addChatMsg('nao',data.log.msg,'chatFeed'); msgCount++; }
+                    updateSessionStats();
+                }
+            }).catch(()=>{});
+        }
+
+        // ==========================================
+        // EVALUARE AUTISM (NOUTĂȚI UI/UX)
+        // ==========================================
+        let selectedProfileId = null;
+        let autismPollInterval = null;
+        let lastAutismLogId = null;
+        let currentAutismResult = null;
+        let isAutismPaused = false;
+
+        function loadProfiles() {
+            fetch('/api/profiles').then(r=>r.json()).then(data=>{
+                const c=document.getElementById('profilesContainer');
+                c.innerHTML='';
+                data.forEach(p=>{
+                    const div=document.createElement('div');
+                    div.className='profile-item'+(selectedProfileId===p.id?' active':'');
+                    div.onclick=()=>selectProfile(p.id);
+
+                    // Adaugam butonul elegant de stergere
+                    div.innerHTML=`
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <div style="font-weight:600;">${p.nume} ${p.prenume} <span style="font-size:0.8rem; color:var(--text-muted); font-weight:400;">(${p.varsta} ani)</span></div>
+                            <div style="font-size:0.8rem; color:var(--primary); margin-top:4px;">${p.evaluari?p.evaluari.length:0} evaluări</div>
+                        </div>
+                        <button class="btn-delete-prof" title="Șterge Profil" onclick="deleteProfile('${p.id}', event)">🗑️</button>
+                    </div>`;
+                    c.appendChild(div);
+                });
+            }).catch(()=>{});
+        }
+
+        function deleteProfile(id, event) {
+            event.stopPropagation(); // Previne selectarea profilului
+            if(confirm("Ești sigur că vrei să ștergi definitiv acest profil și istoricul său?")) {
+                fetch('/api/profiles/' + id, {method: 'DELETE'})
+                .then(r => r.json())
+                .then(data => {
+                    if(selectedProfileId === id) {
+                        selectedProfileId = null;
+                        document.getElementById('lblSelectedProfile').textContent = "Niciun profil selectat";
+                        resetEvaluareUI(true); // Forteaza curatarea
+                    }
+                    loadProfiles();
+                }).catch(()=>alert('Eroare la ștergerea profilului.'));
+            }
+        }
+
+        function selectProfile(id) {
+            selectedProfileId=id;
+            loadProfiles();
+            fetch('/api/profiles').then(r=>r.json()).then(data=>{
+                const p=data.find(x=>x.id===id);
+                if(p) {
+                    document.getElementById('lblSelectedProfile').textContent=`Profil activ: ${p.nume} ${p.prenume}`;
+                    resetEvaluareUI(true); // Forteaza curatarea UI la schimbare
+
+                    if(p.evaluari && p.evaluari.length > 0) {
+                        const ultimaEval = p.evaluari[p.evaluari.length - 1];
+                        currentAutismResult = ultimaEval;
+                        showAutismResults(ultimaEval);
+                        document.getElementById('btnSaveEval').style.display='none';
+                    } else {
+                        document.getElementById('evalResultsPanel').style.display='none';
+                        currentAutismResult = null;
+                    }
+                }
+            }).catch(()=>{});
+        }
+
+        function addProfile() {
+            const nume=document.getElementById('profNume').value.trim();
+            const prenume=document.getElementById('profPrenume').value.trim();
+            const varsta=document.getElementById('profVarsta').value.trim();
+            if(!nume&&!prenume){alert('Completați cel puțin un câmp.');return;}
+            fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nume,prenume,varsta})})
+            .then(r=>r.json()).then(data=>{
+                if(data.status==='ok'){
+                    document.getElementById('profNume').value='';
+                    document.getElementById('profPrenume').value='';
+                    document.getElementById('profVarsta').value='';
+                    loadProfiles();
+                }
+            }).catch(()=>{});
+        }
+
+        function startEvaluare() {
+            if(!selectedProfileId) { alert("Te rog selectează un profil mai întâi!"); return; }
+
+            document.getElementById('btnEvalStart').style.display='none';
+            document.getElementById('btnEvalReset').style.display='none';
+            document.getElementById('btnEvalPause').style.display='inline-flex';
+            document.getElementById('btnEvalPause').innerHTML='⏸ Pauză';
+            document.getElementById('btnEvalStop').style.display='inline-flex';
+
+            document.getElementById('autismChatFeed').innerHTML = '<div class="chat-empty"><div class="chat-empty-icon">🧠</div><div>Se conectează la NAO...</div><small>Așteaptă câteva momente</small></div>';
+            isAutismPaused = false;
+
+            fetch('/api/autism/start')
+            .then(r => {
+                if (!r.ok) throw new Error('Eroare status: ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                lastAutismLogId = null;
+                currentAutismResult = null;
+                document.getElementById('evalResultsPanel').style.display='none';
+                document.getElementById('btnSaveEval').style.display='block';
+                if(autismPollInterval) clearInterval(autismPollInterval);
+                autismPollInterval=setInterval(pollAutism, 1000);
+            })
+            .catch(() => {
+                fetch('/api/autism/start', {method: 'POST'})
+                .then(r => r.json())
+                .then(data => {
+                    lastAutismLogId = null;
+                    currentAutismResult = null;
+                    document.getElementById('evalResultsPanel').style.display='none';
+                    if(autismPollInterval) clearInterval(autismPollInterval);
+                    autismPollInterval=setInterval(pollAutism, 1000);
+                }).catch(()=>{});
+            });
+        }
+
+        function togglePauseEvaluare() {
+            const btn = document.getElementById('btnEvalPause');
+            if(!isAutismPaused) {
+                fetch('/api/autism/pause').catch(()=>{});
+                isAutismPaused = true;
+                btn.innerHTML = '▶ Reluare';
+            } else {
+                fetch('/api/autism/resume').catch(()=>{});
+                isAutismPaused = false;
+                btn.innerHTML = '⏸ Pauză';
+            }
+        }
+
+        function stopEvaluare() {
+            // Siguranta pop-up
+            if(confirm("Ești sigur că vrei să oprești definitiv evaluarea în curs? Datele nesalvate vor fi pierdute.")) {
+                fetch('/api/autism/stop')
+                    .catch(() => fetch('/api/autism/stop', {method:'POST'}).catch(()=>{}));
+
+                clearInterval(autismPollInterval);
+                document.getElementById('btnEvalPause').style.display='none';
+                document.getElementById('btnEvalStop').style.display='none';
+
+                // Aratam Butonul de Reset in loc sa lasam interfata blocata pe Q4
+                document.getElementById('btnEvalStart').style.display='inline-flex';
+                document.getElementById('btnEvalStart').innerHTML='▶ Reîncepe Eval';
+                document.getElementById('btnEvalReset').style.display='inline-flex';
+                document.getElementById('autismProgress').textContent = "Evaluare oprită manual.";
+            }
+        }
+
+        function resetEvaluareUI(force = false) {
+            if(!force && !confirm("Ești sigur că vrei să cureți ecranul de chat?")) return;
+
+            document.getElementById('autismChatFeed').innerHTML = '<div class="chat-empty"><div class="chat-empty-icon">🧠</div><div>Profil selectat</div><small>Apasă Start Eval pentru o nouă sesiune.</small></div>';
+            document.getElementById('autismProgress').textContent = "0 / 10 întrebări";
+            document.getElementById('btnEvalReset').style.display='none';
+            document.getElementById('btnEvalStart').innerHTML='▶ Start Eval';
+        }
+
+        function pollAutism() {
+            fetch('/api/chat/status').then(r=>r.json()).then(data=>{
+                if(data.autism_active){
+
+                    // Sincronizare buton Pauza
+                    if(data.autism_paused && !isAutismPaused) {
+                        isAutismPaused = true;
+                        document.getElementById('btnEvalPause').innerHTML = '▶ Reluare';
+                    }
+
+                    let statusText = `Q${data.autism_q} / ${data.autism_total} (${data.autism_phase})`;
+                    if(data.autism_paused) statusText = `⏸ PAUZĂ | ${statusText}`;
+                    document.getElementById('autismProgress').textContent = statusText;
+
+                    if(data.state==='PROCESSING' && !document.getElementById('thinkingBubbleautismChatFeed')) addChatMsg('nao','','autismChatFeed',true);
+                    if(data.state!=='PROCESSING') removeThinking('autismChatFeed');
+
+                    if(data.log && data.log.id && data.log.id !== lastAutismLogId){
+                        lastAutismLogId=data.log.id;
+                        removeThinking('autismChatFeed');
+                        if(data.log.user) addChatMsg('user',data.log.user,'autismChatFeed');
+                        if(data.log.msg) addChatMsg('nao',data.log.msg,'autismChatFeed');
+                    }
+                    if(data.autism_phase==='done' && data.autism_result && data.autism_result.scor_total !== undefined && !currentAutismResult){
+                        currentAutismResult = data.autism_result;
+                        showAutismResults(data.autism_result);
+
+                        // Cand e gata natural, oprim curat
+                        clearInterval(autismPollInterval);
+                        document.getElementById('btnEvalPause').style.display='none';
+                        document.getElementById('btnEvalStop').style.display='none';
+                        document.getElementById('btnEvalStart').style.display='inline-flex';
+                        document.getElementById('btnEvalStart').innerHTML='▶ Start Eval';
+                        document.getElementById('btnEvalReset').style.display='inline-flex';
+                    }
+                }
+            }).catch(()=>{});
+        }
+
+        function showAutismResults(res) {
+            document.getElementById('evalResultsPanel').style.display='block';
+            document.getElementById('resScor').textContent=res.scor_total;
+            const lvl=document.getElementById('resNivel');
+            lvl.textContent=res.nivel;
+            lvl.className='badge-nivel bg-'+res.nivel.toLowerCase().replace('ă','a').replace('ș','s');
+            const ul=document.getElementById('resObs');
+            ul.innerHTML='';
+            if(res.observatii){ res.observatii.forEach(o=>{ const li=document.createElement('li'); li.textContent=o; ul.appendChild(li); }); }
+        }
+
+        function saveEvaluare() {
+            if(!selectedProfileId||!currentAutismResult) return;
+            fetch('/api/profiles/'+selectedProfileId+'/evaluare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentAutismResult)})
+            .then(r=>r.json()).then(data=>{
+                if(data.status==='ok'){
+                    alert('Evaluare salvată cu succes!');
+                    document.getElementById('btnSaveEval').style.display='none';
+                    loadProfiles();
+                }
+            }).catch(()=>{});
+        }
 
         function updateThreshold(val) {
             document.getElementById('threshVal').textContent = val;
             fetch('/api/chat/threshold?val=' + val).catch(() => {});
         }
+
+        window.onload = () => { loadProfiles(); };
     </script>
 </body>
 </html>

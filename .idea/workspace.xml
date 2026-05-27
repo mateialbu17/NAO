@@ -5,11 +5,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="3c6d2457-a01e-4968-badb-42a2dc4c5dce" name="Changes" comment="V3 cu rom+eng">
-      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/nao_chat_server3.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/nao5-merge bine.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/nao_chat_server4.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/app.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/behavior_timings.json" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/behavior_timings.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ANAO_WEB/nao_debug.log" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/nao_debug.log" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/static/style.css" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/static/style.css" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" afterDir="false" />
@@ -179,7 +181,15 @@
       <option name="project" value="LOCAL" />
       <updated>1779179745634</updated>
     </task>
-    <option name="localTasksCounter" value="9" />
+    <task id="LOCAL-00009" summary="V3 cu rom+eng">
+      <option name="closed" value="true" />
+      <created>1779271203175</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1779271203175</updated>
+    </task>
+    <option name="localTasksCounter" value="10" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
