@@ -360,3 +360,53 @@ RuntimeError: 	ALBroker::createBroker
 2026-05-27 12:09:24 [INFO] --- ACTIUNE START: shutdown ---
 2026-05-27 12:09:24 [WARNING] SHUTDOWN comandat!
 2026-05-27 12:09:32 [INFO] --- ACTIUNE STOP: shutdown ---
+2026-05-27 13:41:32 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-27 13:41:34 [INFO] === CONECTARE REUSITA ===
+2026-05-27 13:42:12 [INFO] --- ACTIUNE START: dance_complex ---
+2026-05-27 13:42:30 [INFO] --- ACTIUNE STOP: dance_complex ---
+2026-05-27 13:42:39 [INFO] --- ACTIUNE START: handshake ---
+2026-05-27 13:42:50 [INFO] --- ACTIUNE STOP: handshake ---
+2026-05-27 13:42:53 [INFO] --- ACTIUNE START: dance_kids ---
+2026-05-27 13:43:05 [INFO] --- ACTIUNE STOP: dance_kids ---
+2026-05-27 13:43:11 [INFO] --- ACTIUNE START: selfie ---
+2026-05-27 13:43:19 [INFO] --- ACTIUNE STOP: selfie ---
+2026-05-27 13:43:22 [INFO] --- ACTIUNE START: squats ---
+2026-05-27 13:43:48 [INFO] --- ACTIUNE STOP: squats ---
+2026-05-27 13:44:13 [INFO] --- ACTIUNE START: guitar ---
+2026-05-27 13:44:38 [INFO] --- ACTIUNE STOP: guitar ---
+2026-05-27 13:44:42 [INFO] --- ACTIUNE START: wave ---
+2026-05-27 13:44:46 [INFO] --- ACTIUNE STOP: wave ---
+2026-05-27 13:44:48 [INFO] --- ACTIUNE START: presentation ---
+2026-05-27 13:44:48 [INFO] --- ACTIUNE STOP: presentation ---
+2026-05-27 13:44:52 [INFO] --- ACTIUNE START: presentation ---
+2026-05-27 13:44:52 [INFO] --- ACTIUNE STOP: presentation ---
+2026-05-27 13:45:03 [INFO] --- ACTIUNE START: taichi ---
+2026-05-27 13:45:23 [INFO] --- ACTIUNE STOP: taichi ---
+2026-05-27 13:46:59 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-27 13:47:00 [INFO] === CONECTARE REUSITA ===
+2026-05-27 13:47:58 [INFO] === CONECTARE la IP:  ===
+2026-05-27 13:48:00 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://127.0.0.1:9559
+2026-05-27 13:48:00 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 146, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://127.0.0.1:9559
+
+2026-05-27 13:48:01 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-27 13:48:02 [INFO] === CONECTARE REUSITA ===
+2026-05-27 13:57:42 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-27 13:57:43 [INFO] === CONECTARE REUSITA ===
+2026-05-27 13:57:57 [INFO] --- ACTIUNE START: taichi ---
+2026-05-27 13:58:40 [INFO] --- ACTIUNE START: stand ---
+2026-05-27 13:58:42 [INFO] --- ACTIUNE STOP: stand ---
+2026-05-27 13:58:45 [INFO] --- ACTIUNE START: squats ---
+2026-05-27 13:59:46 [INFO] --- ACTIUNE STOP: squats ---
+2026-05-27 14:08:37 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-27 14:08:40 [INFO] --- ACTIUNE STOP: shutdown ---
+2026-05-27 14:43:57 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-27 14:43:58 [INFO] === CONECTARE REUSITA ===
