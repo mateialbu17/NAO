@@ -426,3 +426,200 @@ RuntimeError: 	ALBroker::createBroker
 	Service removed
 2026-05-27 17:55:46 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
 	module destroyed
+2026-05-28 14:06:00 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-28 14:06:01 [INFO] === CONECTARE REUSITA ===
+2026-05-28 14:20:13 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-28 14:20:15 [INFO] === CONECTARE REUSITA ===
+2026-05-28 14:35:28 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-28 14:35:29 [INFO] === CONECTARE REUSITA ===
+2026-05-28 14:39:56 [WARNING] Eroare activare BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-28 14:45:48 [WARNING] Eroare activare BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-28 15:10:43 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-28 15:10:44 [INFO] === CONECTARE REUSITA ===
+2026-05-28 15:10:48 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-28 15:10:48 [INFO] ALTracker pornit ca metoda alternativa.
+2026-05-28 15:19:53 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-28 15:19:53 [INFO] ALTracker pornit ca metoda alternativa.
+2026-05-28 15:25:25 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-28 15:25:25 [INFO] === CONECTARE REUSITA ===
+2026-05-28 15:42:53 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-28 15:42:54 [INFO] === CONECTARE REUSITA ===
+2026-05-28 16:00:16 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	module destroyed
+2026-05-29 11:31:59 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 11:32:01 [INFO] === CONECTARE REUSITA ===
+2026-05-29 11:37:20 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-29 11:37:20 [INFO] ALTracker pornit ca metoda alternativa.
+2026-05-29 12:07:39 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 12:07:40 [INFO] === CONECTARE REUSITA ===
+2026-05-29 12:17:18 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 12:17:19 [INFO] === CONECTARE REUSITA ===
+2026-05-29 12:18:00 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 12:18:00 [INFO] === CONECTARE REUSITA ===
+2026-05-29 12:21:37 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 12:21:37 [INFO] === CONECTARE REUSITA ===
+2026-05-29 12:33:09 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 12:33:11 [INFO] === CONECTARE REUSITA ===
+2026-05-29 12:33:41 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 12:33:41 [INFO] === CONECTARE REUSITA ===
+2026-05-29 12:34:39 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-29 12:34:39 [INFO] ALTracker pornit ca metoda alternativa.
+2026-05-29 12:35:18 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-05-29 12:35:19 [INFO] === CONECTARE REUSITA ===
+2026-05-29 13:27:15 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	Service removed
+2026-05-29 16:55:31 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 16:55:33 [INFO] === CONECTARE REUSITA ===
+2026-05-29 16:55:36 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-29 16:55:36 [INFO] ALTracker pornit ca metoda alternativa.
+2026-05-29 17:03:53 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 17:03:57 [INFO] === CONECTARE REUSITA ===
+2026-05-29 17:16:23 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 17:16:24 [INFO] Vocea nativa (ASR) a fost pusa pe pauza automat.
+2026-05-29 17:16:24 [INFO] === CONECTARE REUSITA ===
+2026-05-29 17:17:53 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-29 17:18:03 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	Service removed
+2026-05-29 17:20:52 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 17:20:54 [INFO] Vocea nativa (ASR) a fost pusa pe pauza automat.
+2026-05-29 17:20:55 [INFO] === CONECTARE REUSITA ===
+2026-05-29 17:20:59 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-29 17:20:59 [INFO] ALTracker pornit ca metoda alternativa.
+2026-05-29 17:22:25 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 17:22:28 [INFO] Vocea nativa (ASR) a fost pusa pe pauza automat.
+2026-05-29 17:22:29 [INFO] === CONECTARE REUSITA ===
+2026-05-29 17:23:42 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	Session closed
+2026-05-29 17:24:04 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 17:24:05 [INFO] Vocea nativa (ASR) a fost pusa pe pauza automat.
+2026-05-29 17:24:06 [INFO] === CONECTARE REUSITA ===
+2026-05-29 17:34:41 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 17:34:42 [INFO] Vocea nativa (ASR) a fost pusa pe pauza automat.
+2026-05-29 17:34:42 [INFO] === CONECTARE REUSITA ===
+2026-05-29 17:41:30 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-29 17:41:32 [INFO] === CONECTARE REUSITA ===
+2026-05-29 17:53:16 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	module destroyed
+2026-05-29 17:57:58 [INFO] === CONECTARE la IP: 169.254.12.219 ===
+2026-05-29 17:58:00 [INFO] Vocea nativa a fost dezactivata fortat.
+2026-05-29 17:58:00 [ERROR] [EXCEPTIE] connect_robot: global name 'save_history' is not defined
+2026-05-29 17:58:00 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 200, in connect_robot
+    save_history(ip)
+NameError: global name 'save_history' is not defined
+
+2026-05-29 18:01:09 [INFO] === CONECTARE la IP: 169.254.12.519 ===
+2026-05-29 18:01:09 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://169.254.12.519:9559
+2026-05-29 18:01:09 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 146, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://169.254.12.519:9559
+
+2026-05-29 18:01:15 [INFO] === CONECTARE la IP: 169.254.12.219 ===
+2026-05-29 18:01:17 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-29 18:01:17 [INFO] === CONECTARE REUSITA ===
+2026-05-29 18:01:24 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-29 18:03:02 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-29 18:04:23 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-29 18:07:52 [INFO] === CONECTARE la IP: 169.254.12.219 ===
+2026-05-29 18:07:52 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-29 18:07:53 [INFO] === CONECTARE REUSITA ===
+2026-05-29 18:42:03 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	Socket Disconnected
+2026-05-31 14:42:37 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 14:42:39 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 14:42:41 [INFO] === CONECTARE REUSITA ===
+2026-05-31 14:52:25 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 14:54:35 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:04:20 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:11:08 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 15:11:11 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 15:11:12 [INFO] === CONECTARE REUSITA ===
+2026-05-31 15:11:16 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:12:22 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 15:12:22 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 15:12:23 [INFO] === CONECTARE REUSITA ===
+2026-05-31 15:12:25 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:15:02 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:27:29 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:30:24 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:33:54 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 15:33:56 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 15:33:57 [INFO] === CONECTARE REUSITA ===
+2026-05-31 15:34:01 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:45:48 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 15:45:50 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 15:45:51 [INFO] === CONECTARE REUSITA ===
+2026-05-31 15:45:56 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:48:05 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 15:48:06 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 15:48:07 [INFO] === CONECTARE REUSITA ===
+2026-05-31 15:48:39 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 15:57:54 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 15:57:56 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 15:57:57 [INFO] === CONECTARE REUSITA ===
+2026-05-31 15:58:02 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 16:02:23 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 16:02:36 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 16:02:36 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 16:02:37 [INFO] === CONECTARE REUSITA ===
+2026-05-31 16:02:43 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 16:20:58 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 16:20:58 [INFO] Vocea nativa a fost dezactivata din PC.
+2026-05-31 16:20:59 [INFO] === CONECTARE REUSITA ===

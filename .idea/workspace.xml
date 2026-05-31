@@ -5,9 +5,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="3c6d2457-a01e-4968-badb-42a2dc4c5dce" name="Changes" comment="v4 stabil">
+      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/nao6mergebine.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/nao7mergewow.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/naocalibraremergebine.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/pythoncalibrarebine1.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/app.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/behavior_timings.json" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/behavior_timings.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/last_volume.txt" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/nao_debug.log" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/nao_debug.log" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" afterDir="false" />
@@ -194,7 +197,23 @@
       <option name="project" value="LOCAL" />
       <updated>1779878405063</updated>
     </task>
-    <option name="localTasksCounter" value="11" />
+    <task id="LOCAL-00011" summary="v4 stabil">
+      <option name="closed" value="true" />
+      <created>1779966330786</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1779966330786</updated>
+    </task>
+    <task id="LOCAL-00012" summary="v4 stabil">
+      <option name="closed" value="true" />
+      <created>1779966334886</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1779966334886</updated>
+    </task>
+    <option name="localTasksCounter" value="13" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -210,7 +229,7 @@
       <breakpoints>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/ANAO_WEB/app.py</url>
-          <line>401</line>
+          <line>415</line>
           <option name="timeStamp" value="1" />
         </line-breakpoint>
       </breakpoints>

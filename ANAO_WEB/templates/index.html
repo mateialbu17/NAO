@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NAO Control Panel</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=10">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=12">
     <style>
         .lang-switcher { display:flex; gap:3px; background:var(--bg); border-radius:8px; padding:3px; border:1px solid var(--border); margin-right:8px; }
         .lang-btn { background:transparent; border:none; color:var(--text-muted); font-size:0.72rem; font-weight:700; padding:4px 10px; border-radius:5px; cursor:pointer; transition:all 0.2s; letter-spacing:0.06em; font-family:inherit; }
@@ -40,10 +40,20 @@
 
         .fun-grid-extended { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
 
-        /* Buton Tracking Overlay */
         .btn-track-overlay { background:rgba(0,0,0,0.6); color:white; border:1px solid #0ea5e9; padding:4px 8px; border-radius:4px; font-size:0.8rem; cursor:pointer; transition:0.2s; font-family:var(--font-stack); font-weight:600;}
         .btn-track-overlay:hover { background:rgba(14, 165, 233, 0.4); }
         .btn-track-overlay.active { background:rgba(14, 165, 233, 0.8); border-color:#38bdf8; }
+
+        /* Sistem Telemetrie Software */
+        .sys-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:left; margin-top:20px; }
+        .sys-item { display:flex; align-items:center; justify-content:space-between; background:rgba(0,0,0,0.2); padding:10px 15px; border-radius:6px; border:1px solid var(--border); }
+        .sys-label { font-size:0.9rem; font-weight:500; color:white; }
+        .sys-badge { display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:700; padding:4px 8px; border-radius:4px; text-transform:uppercase; }
+        .sys-badge.active { background:rgba(16, 185, 129, 0.2); color:var(--success); border:1px solid rgba(16, 185, 129, 0.4); }
+        .sys-badge.inactive { background:rgba(239, 68, 68, 0.2); color:var(--danger); border:1px solid rgba(239, 68, 68, 0.4); }
+        .sys-dot { width:8px; height:8px; border-radius:50%; }
+        .sys-badge.active .sys-dot { background:var(--success); box-shadow: 0 0 6px var(--success); }
+        .sys-badge.inactive .sys-dot { background:var(--danger); }
     </style>
 </head>
 <body>
@@ -181,6 +191,7 @@
         </div>
     </div>
 
+    <!-- TAB TELEMETRIE -->
     <div class="main full-col" id="tele">
         <div class="card" style="max-width:800px; margin:0 auto; text-align:center;">
             <h2>Stare Hardware</h2>
@@ -194,9 +205,40 @@
                 <div id="t_LKnee" class="temp-badge">--</div> <div id="t_RKnee" class="temp-badge">--</div>
                 <div id="t_LAnkle" class="temp-badge">--</div> <div id="t_RAnkle" class="temp-badge">--</div>
             </div>
-            <div style="margin-top:30px; padding:20px; background:var(--bg); border-radius:8px; display:inline-block;">
+
+            <div style="margin-top:30px; padding:20px; background:var(--bg); border-radius:8px; display:inline-block; margin-bottom:20px;">
                 <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:5px;">CONSUM CURENT</div>
                 <div id="valCurrent" style="font-size:1.8rem; font-weight:700; color:var(--primary);">-- A</div>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:20px;">
+                <h2>Stare Sisteme Software</h2>
+                <div class="sys-grid">
+                    <div class="sys-item">
+                        <span class="sys-label">Autonomous Life</span>
+                        <div class="sys-badge inactive" id="sys-life"><div class="sys-dot"></div><span>Oprit</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label">Smart Awareness (Face Track)</span>
+                        <div class="sys-badge inactive" id="sys-face"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label">Voce Nativă (Dezactivată forțat)</span>
+                        <div class="sys-badge active" id="sys-native" style="background:rgba(239, 68, 68, 0.2); color:var(--danger); border-color:rgba(239, 68, 68, 0.4);"><div class="sys-dot" style="background:var(--danger); box-shadow:none;"></div><span>Oprită</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label">Senzor Gâdilat (Tickle)</span>
+                        <div class="sys-badge inactive" id="sys-tickle"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label">Asistent Gemini (Comunicare)</span>
+                        <div class="sys-badge inactive" id="sys-gemini"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label">Sesiune Evaluare Autism</span>
+                        <div class="sys-badge inactive" id="sys-autism"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -255,9 +297,9 @@
                 <div class="chat-info-card">
                     <div class="cic-label">SENSIBILITATE MICROFON</div>
                     <div style="display:flex; justify-content:space-between; margin:10px 0 4px; font-size:0.8rem;">
-                        <span style="color:var(--text-muted)">Prag VAD</span><span id="threshVal" style="color:var(--primary); font-weight:600;">500</span>
+                        <span style="color:var(--text-muted)">Prag VAD</span><span id="threshVal" style="color:var(--primary); font-weight:600;">130</span>
                     </div>
-                    <input type="range" min="100" max="1500" value="500" step="50" id="threshSlider" oninput="updateThreshold(this.value)">
+                    <input type="range" min="30" max="800" value="130" step="10" id="threshSlider" oninput="updateThreshold(this.value)">
                 </div>
             </div>
         </div>
@@ -341,7 +383,7 @@
         <button class="ap-stop-btn" onclick="stopAction()">⏹ STOP</button>
     </div>
 
-    <script src="{{ url_for('static', filename='script.js') }}?v=8"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=13"></script>
     <script>
         let tickleState=false;
         function toggleTickle(){
@@ -447,7 +489,6 @@
             }
         }
 
-        // CHAT NORMAL
         function startNaoChat() {
             fetch('/api/chat/start').then(() => {
                 chatActive = true;
@@ -647,6 +688,9 @@
                 document.getElementById('btnEvalStart').innerHTML='▶ Reîncepe Eval';
                 document.getElementById('btnEvalReset').style.display='inline-flex';
                 document.getElementById('autismProgress').textContent = "Evaluare oprită manual.";
+
+                // Reseteaza vizual interfața
+                applyState('IDLE');
             }
         }
 
@@ -662,6 +706,9 @@
         function pollAutism() {
             fetch('/api/chat/status').then(r=>r.json()).then(data=>{
                 if(data.autism_active){
+
+                    // FIX: Actualizam feedback-ul vizual (Ochii, starea) si in Autism Mode!
+                    applyState(data.state || 'IDLE');
 
                     if(data.autism_paused && !isAutismPaused) {
                         isAutismPaused = true;
@@ -691,6 +738,8 @@
                         document.getElementById('btnEvalStart').style.display='inline-flex';
                         document.getElementById('btnEvalStart').innerHTML='▶ Start Eval';
                         document.getElementById('btnEvalReset').style.display='inline-flex';
+
+                        applyState('IDLE');
                     }
                 }
             }).catch(()=>{});
@@ -724,7 +773,48 @@
             fetch('/api/chat/threshold?val=' + val).catch(() => {});
         }
 
-        window.onload = () => { loadProfiles(); };
+        // ==========================================
+        // UPDATE TELEMETRIE
+        // ==========================================
+        function setSysBadge(id, isActive, text) {
+            const el = document.getElementById(id);
+            if(!el) return;
+            if(isActive) {
+                el.className = 'sys-badge active';
+                el.querySelector('span').textContent = text || 'Activ';
+            } else {
+                el.className = 'sys-badge inactive';
+                el.querySelector('span').textContent = text || 'Inactiv';
+            }
+        }
+
+        function pollTelemetry() {
+            fetch('/api/telemetry').then(r=>r.json()).then(data=>{
+                if(data.systems) {
+                    const sys = data.systems;
+
+                    let lifeText = sys.autonomous_life;
+                    let lifeActive = (lifeText === 'interactive' || lifeText === 'solitary');
+                    setSysBadge('sys-life', lifeActive, lifeText);
+
+                    setSysBadge('sys-face', sys.face_tracking);
+                    setSysBadge('sys-tickle', sys.tickle_sensor);
+
+                    fetch('/api/update').then(r=>r.json()).then(upd=>{
+                        setSysBadge('sys-gemini', upd.voice_active);
+                    }).catch(()=>{});
+
+                    fetch('/api/autism/status').then(r=>r.json()).then(aut=>{
+                        setSysBadge('sys-autism', aut.autism_active);
+                    }).catch(()=>{});
+                }
+            }).catch(()=>{});
+        }
+
+        window.onload = () => {
+            loadProfiles();
+            setInterval(pollTelemetry, 2000);
+        };
     </script>
 </body>
 </html>

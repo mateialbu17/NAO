@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# NAO WEB COMMANDER v77.0 - WITH AUTISM EVALUATION MODE
+# NAO WEB COMMANDER v83.1 - RESTORED UTILS & SAFE MIC
 
 from flask import Flask, render_template, Response, request, jsonify
 import time
@@ -88,7 +88,7 @@ proxies = {
     "motion": None, "tts": None, "video": None, "memory": None,
     "audio": None, "leds": None, "behavior": None, "posture": None,
     "system": None, "sonar": None, "player": None, "life": None,
-    "dialog": None, "asr": None, "tracker": None, "face": None
+    "dialog": None, "asr": None, "face": None, "awareness": None, "tracker": None
 }
 
 robot_ip = ""
@@ -111,11 +111,10 @@ action_state = {"active": False, "name": "", "start_ts": 0, "duration": 0, "stop
 voice_enabled = False
 chat_logs = []
 tickle_active = False
-tracking_enabled = False  # Pentru urmarirea fetei
+tracking_enabled = False
+global_face_data = None
 
 
-# ============================================================
-# PROFILE MANAGEMENT
 # ============================================================
 def load_profiles():
     if os.path.exists(PROFILES_FILE):
@@ -136,7 +135,7 @@ def save_profiles(profiles):
 
 
 # ============================================================
-# ROBOT CONNECT
+# ROBOT CONNECT - OPRESTE VOCEA NATIVA EXPLICIT
 # ============================================================
 def connect_robot(ip):
     global proxies, robot_ip, is_connected, voice_enabled, tracking_enabled
@@ -167,11 +166,34 @@ def connect_robot(ip):
         except:
             pass
         try:
-            proxies["tracker"] = ALProxy("ALTracker", ip, NAO_PORT)
+            proxies["face"] = ALProxy("ALFaceDetection", ip, NAO_PORT)
         except:
             pass
         try:
-            proxies["face"] = ALProxy("ALFaceDetection", ip, NAO_PORT)
+            proxies["awareness"] = ALProxy("ALBasicAwareness", ip, NAO_PORT)
+        except:
+            pass
+        try:
+            proxies["tracker"] = ALProxy("ALTracker", ip, NAO_PORT)
+        except:
+            pass
+
+        # DEZACTIVAM VOCEA NATIVA DE LA INCEPUT
+        try:
+            proxies["asr"] = ALProxy("ALSpeechRecognition", ip, NAO_PORT)
+            proxies["asr"].pause(True)
+            log("Vocea nativa a fost dezactivata din PC.", "INFO")
+        except:
+            pass
+        try:
+            proxies["dialog"] = ALProxy("ALDialog", ip, NAO_PORT)
+            proxies["dialog"].closeDialog()
+        except:
+            pass
+
+        # II PERMITEM SA FIE INTERACTIV PENTRU A SE MISCA
+        try:
+            if proxies["life"]: proxies["life"].setState("interactive")
         except:
             pass
 
@@ -190,8 +212,6 @@ def connect_robot(ip):
         return False, str(e)
 
 
-# ============================================================
-# PERFORM ACTION (REVENIRE LA CELE SIGURE)
 # ============================================================
 def perform_action(act):
     if not is_connected: return
@@ -297,9 +317,6 @@ def perform_action(act):
             proxies["posture"].goToPosture("StandInit", 0.5)
             set_action_idle()
 
-        # =================================================================
-        # REVERT LA SQUATS ORIGINAL (SIGUR, FARA CAZAT IN CAP)
-        # =================================================================
         elif act == 'squats':
             set_action_active("10 Genoflexiuni", 52.83)
             t_start = time.time()
@@ -316,9 +333,6 @@ def perform_action(act):
             if not action_state["stop_flag"]: log_action_time("squats", time.time() - t_start)
             set_action_idle()
 
-        # =================================================================
-        # REVERT LA TAI CHI ORIGINAL (STABIL)
-        # =================================================================
         elif act == 'taichi':
             set_action_active("Tai Chi Zen", 21)
             t_start = time.time()
@@ -447,10 +461,73 @@ def perform_action(act):
         stop_music()
         set_action_idle()
 
-    log("--- ACTIUNE STOP: %s ---" % act)
+
+def enable_tracking_internal():
+    global tracking_enabled
+    if is_connected:
+        try:
+            proxies["face"].subscribe("WebFaceTrack", 200, 0.0)
+        except:
+            pass
+        if proxies["awareness"]:
+            try:
+                proxies["awareness"].startAwareness()
+                proxies["awareness"].setEngagementMode("FullyEngaged")
+                proxies["awareness"].setTrackingMode("Head")
+                proxies["awareness"].setStimulusDetectionEnabled("Sound", True)
+                proxies["awareness"].setStimulusDetectionEnabled("Face", True)
+                tracking_enabled = True
+                log("BasicAwareness activat. NAO urmareste sunetul si fetele.")
+                return
+            except Exception as e:
+                log("Avertisment BasicAwareness: " + str(e), "WARN")
+
+        if proxies["tracker"]:
+            try:
+                proxies["tracker"].registerTarget("Face", 0.15)
+                proxies["tracker"].track("Face")
+                tracking_enabled = True
+            except:
+                pass
 
 
-# ============================================================
+def disable_tracking_internal():
+    global tracking_enabled
+    if is_connected:
+        try:
+            proxies["face"].unsubscribe("WebFaceTrack")
+        except:
+            pass
+        if proxies["awareness"]:
+            try:
+                proxies["awareness"].stopAwareness()
+            except:
+                pass
+        if proxies["tracker"]:
+            try:
+                proxies["tracker"].stopTracker()
+                proxies["tracker"].unregisterAllTargets()
+            except:
+                pass
+        tracking_enabled = False
+
+
+def face_memory_worker():
+    global global_face_data
+    while True:
+        if is_connected and tracking_enabled and proxies["memory"]:
+            try:
+                global_face_data = proxies["memory"].getData("FaceDetected")
+            except:
+                global_face_data = None
+        else:
+            global_face_data = None
+        time.sleep(0.1)
+
+
+threading.Thread(target=face_memory_worker).start()
+
+
 def remote_transition_worker(enable):
     global control_loop_active, control_loop_thread, remote_mode, remote_mode_transition_in_progress
     if not is_connected or not proxies["motion"]: return
@@ -566,7 +643,7 @@ def tickle_monitor_loop():
                         if not chat_busy:
                             proxies["behavior"].post.runBehavior("animations/Stand/Emotions/Positive/Laugh_1")
                             time.sleep(1.0)
-            except Exception as e:
+            except:
                 pass
         time.sleep(0.2)
 
@@ -602,7 +679,7 @@ t_poll.start()
 
 
 # ============================================================
-# UTILS
+# UTILS (RESTABILITE AICI)
 # ============================================================
 def play_music_file(key_name):
     if not proxies["player"]: return
@@ -759,16 +836,62 @@ def api_disconnect():
     global is_connected, voice_enabled, tracking_enabled
     if voice_enabled: send_chat_command("stop"); voice_enabled = False
     if remote_mode: remote_transition_worker(False)
+    disable_tracking_internal()
     try:
-        if tracking_enabled and proxies["tracker"]:
-            proxies["tracker"].stopTracker()
-            proxies["tracker"].unregisterAllTargets()
-            tracking_enabled = False
         if proxies["asr"]: proxies["asr"].pause(False)
     except:
         pass
     is_connected = False
     return jsonify({'status': 'ok'})
+
+
+@app.route('/api/telemetry')
+def api_telemetry():
+    data = {'sonar_left': 0, 'sonar_right': 0, 'current': 0, 'joints': {}, 'warnings': [], 'systems': {}}
+    if not is_connected or not proxies["memory"]: return jsonify(data)
+    try:
+        keys = ["Device/SubDeviceList/US/Left/Sensor/Value", "Device/SubDeviceList/US/Right/Sensor/Value",
+                "Device/SubDeviceList/Battery/Current/Sensor/Value", "Device/SubDeviceList/Battery/Charge/Sensor/Value",
+                "Device/SubDeviceList/Head/Temperature/Sensor/Value"]
+        for joint in JOINT_NAMES: keys.append("Device/SubDeviceList/" + joint + "/Temperature/Sensor/Value")
+        vals = proxies["memory"].getListData(keys)
+        if vals and len(vals) == len(keys):
+            sl, sr, current, bat, cpu_temp = vals[0:5]
+            data['sonar_left'] = round(max(0.0, (sl or 1.0) - SONAR_OFFSET), 2)
+            data['sonar_right'] = round(max(0.0, (sr or 1.0) - SONAR_OFFSET), 2)
+            data['current'] = round(current or 0.0, 2)
+            if bat is not None and bat < 0.15: data['warnings'].append("CRITIC: Baterie <15%")
+            if cpu_temp is not None and cpu_temp > 75: data['warnings'].append("HEAT: CPU " + str(cpu_temp) + "C")
+            for i, joint in enumerate(JOINT_NAMES):
+                temp = int(vals[5 + i]) if vals[5 + i] is not None else 0
+                data['joints'][joint] = temp
+                if temp > 75: data['warnings'].append("HEAT: " + joint + " " + str(temp) + "C")
+
+        life_state = "unknown"
+        if proxies["life"]:
+            try:
+                life_state = proxies["life"].getState()
+            except:
+                pass
+
+        autism_active = False
+        try:
+            resp = urllib2.urlopen("http://%s:%s/status" % (robot_ip, CHAT_SERVER_PORT), timeout=0.5)
+            status_json = json.loads(resp.read())
+            autism_active = status_json.get("autism_active", False)
+        except:
+            pass
+
+        data['systems'] = {
+            'autonomous_life': life_state,
+            'face_tracking': tracking_enabled,
+            'gemini_chat': voice_enabled,
+            'tickle_sensor': tickle_active,
+            'autism_active': autism_active
+        }
+    except:
+        pass
+    return jsonify(data)
 
 
 @app.route('/api/update')
@@ -826,32 +949,6 @@ def api_stop_action():
     return jsonify({'status': 'ok', 'msg': 'Nimic de oprit.'})
 
 
-@app.route('/api/telemetry')
-def api_telemetry():
-    data = {'sonar_left': 0, 'sonar_right': 0, 'current': 0, 'joints': {}, 'warnings': []}
-    if not is_connected or not proxies["memory"]: return jsonify(data)
-    try:
-        keys = ["Device/SubDeviceList/US/Left/Sensor/Value", "Device/SubDeviceList/US/Right/Sensor/Value",
-                "Device/SubDeviceList/Battery/Current/Sensor/Value", "Device/SubDeviceList/Battery/Charge/Sensor/Value",
-                "Device/SubDeviceList/Head/Temperature/Sensor/Value"]
-        for joint in JOINT_NAMES: keys.append("Device/SubDeviceList/" + joint + "/Temperature/Sensor/Value")
-        vals = proxies["memory"].getListData(keys)
-        if vals and len(vals) == len(keys):
-            sl, sr, current, bat, cpu_temp = vals[0:5]
-            data['sonar_left'] = round(max(0.0, (sl or 1.0) - SONAR_OFFSET), 2)
-            data['sonar_right'] = round(max(0.0, (sr or 1.0) - SONAR_OFFSET), 2)
-            data['current'] = round(current or 0.0, 2)
-            if bat is not None and bat < 0.15: data['warnings'].append("CRITIC: Baterie <15%")
-            if cpu_temp is not None and cpu_temp > 75: data['warnings'].append("HEAT: CPU " + str(cpu_temp) + "C")
-            for i, joint in enumerate(JOINT_NAMES):
-                temp = int(vals[5 + i]) if vals[5 + i] is not None else 0
-                data['joints'][joint] = temp
-                if temp > 75: data['warnings'].append("HEAT: " + joint + " " + str(temp) + "C")
-    except:
-        pass
-    return jsonify(data)
-
-
 @app.route('/api/move_vector', methods=['POST'])
 def api_move_vector():
     global last_command_time
@@ -878,34 +975,15 @@ def api_toggle_tickle():
     return jsonify({'status': 'ok'})
 
 
-# ============================================================
-# NOU: TOGGLE FACE TRACKING
-# ============================================================
 @app.route('/api/toggle_tracking', methods=['POST'])
 def toggle_tracking():
-    global tracking_enabled
     state = (request.form.get('state') == 'true')
-    if not is_connected or not proxies["tracker"]:
-        return jsonify({'status': 'err'})
-    try:
-        if state:
-            proxies["tracker"].registerTarget("Face", 0.15)
-            proxies["tracker"].track("Face")
-            # TREZIM MODULUL PENTRU A TRIMITE COORDONATE IN MEMORIE
-            try: proxies["face"].subscribe("WebFaceTrack")
-            except: pass
-            tracking_enabled = True
-        else:
-            proxies["tracker"].stopTracker()
-            proxies["tracker"].unregisterAllTargets()
-            # OPRIM MODULUL
-            try: proxies["face"].unsubscribe("WebFaceTrack")
-            except: pass
-            tracking_enabled = False
-        return jsonify({'status': 'ok'})
-    except Exception as e:
-        log_exception("toggle_tracking", e)
-        return jsonify({'status': 'err'})
+    if not is_connected: return jsonify({'status': 'err'})
+    if state:
+        enable_tracking_internal()
+    else:
+        disable_tracking_internal()
+    return jsonify({'status': 'ok'})
 
 
 @app.route('/api/settings', methods=['POST'])
@@ -953,12 +1031,36 @@ def chat_start():
     global voice_enabled
     if voice_enabled: send_chat_command("stop"); voice_enabled = False
     ok = send_chat_command("start")
+    if ok: enable_tracking_internal()
     return jsonify({'status': 'ok' if ok else 'error'})
 
 
 @app.route('/api/chat/stop')
 def chat_stop():
     send_chat_command("stop")
+    disable_tracking_internal()
+    return jsonify({'status': 'ok'})
+
+
+@app.route('/api/autism/start')
+def autism_start():
+    if not robot_ip: return jsonify({'status': 'error', 'msg': 'Robot neconectat'})
+    try:
+        urllib2.urlopen("http://%s:%s/autism/start" % (robot_ip, CHAT_SERVER_PORT), timeout=3)
+        enable_tracking_internal()
+        return jsonify({'status': 'ok'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'msg': str(e)})
+
+
+@app.route('/api/autism/stop')
+def autism_stop():
+    if robot_ip:
+        try:
+            urllib2.urlopen("http://%s:%s/autism/stop" % (robot_ip, CHAT_SERVER_PORT), timeout=3)
+        except:
+            pass
+    disable_tracking_internal()
     return jsonify({'status': 'ok'})
 
 
@@ -990,26 +1092,6 @@ def chat_language():
     if robot_ip:
         try:
             urllib2.urlopen("http://%s:%s/set_language?lang=%s" % (robot_ip, CHAT_SERVER_PORT, lang), timeout=1.0)
-        except:
-            pass
-    return jsonify({'status': 'ok'})
-
-
-@app.route('/api/autism/start')
-def autism_start():
-    if not robot_ip: return jsonify({'status': 'error', 'msg': 'Robot neconectat'})
-    try:
-        urllib2.urlopen("http://%s:%s/autism/start" % (robot_ip, CHAT_SERVER_PORT), timeout=3)
-        return jsonify({'status': 'ok'})
-    except Exception as e:
-        return jsonify({'status': 'error', 'msg': str(e)})
-
-
-@app.route('/api/autism/stop')
-def autism_stop():
-    if robot_ip:
-        try:
-            urllib2.urlopen("http://%s:%s/autism/stop" % (robot_ip, CHAT_SERVER_PORT), timeout=3)
         except:
             pass
     return jsonify({'status': 'ok'})
@@ -1088,12 +1170,6 @@ def api_switch_camera():
     return jsonify({'status': 'ok', 'cam_id': active_camera_id})
 
 
-# ============================================================
-# VIDEO FEED CU OVERLAY PENTRU FACE TRACKING
-# ============================================================
-# ============================================================
-# VIDEO FEED CU OVERLAY PENTRU FACE TRACKING
-# ============================================================
 def gen_frames():
     if not is_connected or not proxies["video"]: return
     name = "web_stream_" + str(random.randint(1, 9999))
@@ -1122,34 +1198,21 @@ def gen_frames():
                 w, h = img[0], img[1]
                 pil = Image.frombytes("RGB", (w, h), img[6])
 
-                # --- DESENARE FACE TRACKING (REPARAT) ---
-                if tracking_enabled and proxies["memory"]:
-                    try:
-                        face_val = proxies["memory"].getData("FaceDetected")
-                        # Verificam daca exista date valide (trebuie sa fie o lista cu cel putin 2 elemente)
-                        if face_val and isinstance(face_val, list) and len(face_val) >= 2:
-                            faces = face_val[1]
-                            # Daca a gasit fete pe camera
-                            if isinstance(faces, list) and len(faces) > 0:
-                                # Extragem ShapeInfo pentru prima fata detectata
-                                shape = faces[0][0]
+                if tracking_enabled and global_face_data and isinstance(global_face_data, list) and len(
+                        global_face_data) >= 2:
+                    faces = global_face_data[1]
+                    if isinstance(faces, list) and len(faces) > 0:
+                        shape = faces[0][0]
+                        if len(shape) >= 4:
+                            alpha, beta, sizeX, sizeY = shape[-4], shape[-3], shape[-2], shape[-1]
 
-                                # In functie de versiunea de NAOqi, structura poate varia putin
-                                if len(shape) >= 4:
-                                    # Structura normala: [alpha, beta, sizeX, sizeY]
-                                    alpha, beta, sizeX, sizeY = shape[-4], shape[-3], shape[-2], shape[-1]
+                            x = (w / 2.0) - (alpha / 1.06) * w
+                            y = (h / 2.0) + (beta / 0.83) * h
+                            dx = (sizeX / 1.06) * w
+                            dy = (sizeY / 0.83) * h
 
-                                    # Transformare unghiuri camera (FOV aprox 60.9 H x 47.6 V) in pixeli
-                                    x = (w / 2.0) - (alpha / 1.06) * w
-                                    y = (h / 2.0) + (beta / 0.83) * h
-                                    dx = (sizeX / 1.06) * w
-                                    dy = (sizeY / 0.83) * h
-
-                                    draw = ImageDraw.Draw(pil)
-                                    draw.rectangle([x - dx / 2, y - dy / 2, x + dx / 2, y + dy / 2], outline="#0ea5e9",
-                                                   width=4)
-                    except:
-                        pass
+                            draw = ImageDraw.Draw(pil)
+                            draw.rectangle([x - dx / 2, y - dy / 2, x + dx / 2, y + dy / 2], outline="#0ea5e9", width=4)
 
                 buf = io.BytesIO()
                 pil.save(buf, format='JPEG', quality=20)
