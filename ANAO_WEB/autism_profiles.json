@@ -1,33 +1,25 @@
 [
   {
-    "prenume": "", 
+    "prenume": "Albu", 
     "nume": "Matei", 
-    "created_at": "2026-05-22 16:02:13", 
-    "varsta": "", 
-    "id": 1779454933095, 
+    "created_at": "2026-06-06 10:47:27", 
+    "varsta": "21", 
+    "id": 1780732047586, 
     "evaluari": [
       {
-        "nivel": "scazut", 
-        "scor_total": 4, 
-        "observatii": [
-          "Raspunsurile indica o tendinta scazuta spre caracteristicile evaluate. Unele raspunsuri sugereaza sensibilitate la zgomot si rutina, precum si repetarea unor miscari sau dificultati in contactul vizual, dar in masura mica."
-        ], 
-        "mesaj_final": "Bravo! Pare ca te descurci bine in diverse situatii! Continua sa explorezi si sa inveti despre tine si despre cum interactionezi cu ceilalti.", 
         "scoruri_pe_intrebari": [
           0, 
           0, 
           0, 
-          0, 
           1, 
           0, 
+          0, 
           1, 
-          1, 
-          1, 
+          2, 
+          2, 
           0
         ], 
-        "procent": 13.33, 
-        "data": "2026-05-31 15:20:55"
-      }
-    ]
-  }
-]
+        "procent": 20, 
+        "nivel": "scazut", 
+        "scor_total": 6, 
+        "observatii": 

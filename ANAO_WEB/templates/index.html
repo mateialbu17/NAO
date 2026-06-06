@@ -295,6 +295,15 @@
                     </div>
                 </div>
                 <div class="chat-info-card">
+                    <div class="cic-label">💾 SALVARE CONVERSAȚIE</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">Asociază și salvează transcrierea în profilul unui pacient.</div>
+                    <select id="chatProfileSelect" onchange="selectedChatProfileId=this.value?parseInt(this.value):null;"
+                        style="width:100%; padding:6px 8px; background:#1a1d21; border:1px solid var(--border); color:white; border-radius:6px; font-size:0.82rem; margin-bottom:8px;">
+                        <option value="">— Selectează profil —</option>
+                    </select>
+                    <button id="btnSaveChatLog" onclick="saveChatLog()" style="display:none; width:100%; padding:7px; background:var(--success,#16a34a); color:white; border:none; border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:600;">💾 Salvează conversația</button>
+                </div>
+                <div class="chat-info-card">
                     <div class="cic-label">SENSIBILITATE MICROFON</div>
                     <div style="display:flex; justify-content:space-between; margin:10px 0 4px; font-size:0.8rem;">
                         <span style="color:var(--text-muted)">Prag VAD</span><span id="threshVal" style="color:var(--primary); font-weight:600;">130</span>
@@ -424,6 +433,10 @@
         let chatActive=false;
         let sessionStart=null;
         let msgCount=0;
+        let chatStartTime=null;
+        let chatMessages=[];
+        let autismTranscriere=[];
+        let selectedChatProfileId=null;
         let lastLogId=null;
 
         const STATE_CFG = {
@@ -492,6 +505,8 @@
         function startNaoChat() {
             fetch('/api/chat/start').then(() => {
                 chatActive = true;
+                chatStartTime = Date.now();
+                chatMessages = [];
                 sessionStart = Date.now();
                 msgCount = 0;
                 lastLogId = null;
@@ -532,8 +547,9 @@
                 if(data.log && data.log.id && data.log.id !== lastLogId){
                     lastLogId = data.log.id;
                     removeThinking('chatFeed');
-                    if(data.log.user){ addChatMsg('user',data.log.user,'chatFeed'); msgCount++; }
-                    if(data.log.msg){ addChatMsg('nao',data.log.msg,'chatFeed'); msgCount++; }
+                    if(data.log.user){ addChatMsg('user',data.log.user,'chatFeed'); msgCount++; chatMessages.push({rol:'user', text:data.log.user, time:new Date().toLocaleTimeString()}); }
+                    if(data.log.msg){ addChatMsg('nao',data.log.msg,'chatFeed'); msgCount++; chatMessages.push({rol:'nao', text:data.log.msg, time:new Date().toLocaleTimeString()}); }
+                    if(chatMessages.length > 0 && selectedChatProfileId) { document.getElementById('btnSaveChatLog').style.display='inline-flex'; }
                     updateSessionStats();
                 }
             }).catch(()=>{});
@@ -550,6 +566,18 @@
 
         function loadProfiles() {
             fetch('/api/profiles').then(r=>r.json()).then(data=>{
+                const sel = document.getElementById('chatProfileSelect');
+                if(sel) {
+                    const prev = sel.value;
+                    sel.innerHTML = '<option value="">— Salvează în profil —</option>';
+                    data.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = p.nume + ' ' + p.prenume + (p.varsta ? ' (' + p.varsta + ' ani)' : '');
+                        sel.appendChild(opt);
+                    });
+                    if(prev) { sel.value = prev; selectedChatProfileId = prev ? parseInt(prev) : null; }
+                }
                 const c=document.getElementById('profilesContainer');
                 c.innerHTML='';
                 data.forEach(p=>{
@@ -725,8 +753,8 @@
                     if(data.log && data.log.id && data.log.id !== lastAutismLogId){
                         lastAutismLogId=data.log.id;
                         removeThinking('autismChatFeed');
-                        if(data.log.user) addChatMsg('user',data.log.user,'autismChatFeed');
-                        if(data.log.msg) addChatMsg('nao',data.log.msg,'autismChatFeed');
+                        if(data.log.user) { addChatMsg('user',data.log.user,'autismChatFeed'); autismTranscriere.push({rol:'user', text:data.log.user, intrebare: data.log.autism_q||null}); }
+                        if(data.log.msg) { addChatMsg('nao',data.log.msg,'autismChatFeed'); autismTranscriere.push({rol:'nao', text:data.log.msg}); }
                     }
                     if(data.autism_phase==='done' && data.autism_result && data.autism_result.scor_total !== undefined && !currentAutismResult){
                         currentAutismResult = data.autism_result;
@@ -758,14 +786,49 @@
 
         function saveEvaluare() {
             if(!selectedProfileId||!currentAutismResult) return;
-            fetch('/api/profiles/'+selectedProfileId+'/evaluare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(currentAutismResult)})
+            const payload = Object.assign({}, currentAutismResult, { transcriere: autismTranscriere });
+            fetch('/api/profiles/'+selectedProfileId+'/evaluare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
             .then(r=>r.json()).then(data=>{
                 if(data.status==='ok'){
-                    alert('Evaluare salvată cu succes!');
                     document.getElementById('btnSaveEval').style.display='none';
+                    showToast('Evaluare salvata cu succes!', 'success');
                     loadProfiles();
                 }
             }).catch(()=>{});
+        }
+
+        function saveChatLog() {
+            if(!selectedChatProfileId || chatMessages.length === 0) {
+                alert('Selecteaza un profil si asigura-te ca exista mesaje.');
+                return;
+            }
+            const durata = chatStartTime ? Math.round((Date.now()-chatStartTime)/1000) + 's' : '';
+            fetch('/api/profiles/'+selectedChatProfileId+'/chat',{
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({mesaje: chatMessages, durata: durata})
+            }).then(r=>r.json()).then(data=>{
+                if(data.status==='ok'){
+                    document.getElementById('btnSaveChatLog').style.display='none';
+                    showToast('Conversatie salvata in profil!', 'success');
+                    loadProfiles();
+                }
+            }).catch(()=>{});
+        }
+
+        function showToast(msg, type) {
+            let t = document.getElementById('globalToast');
+            if(!t) {
+                t = document.createElement('div');
+                t.id = 'globalToast';
+                t.style.cssText = 'position:fixed;bottom:30px;right:30px;padding:12px 22px;border-radius:8px;font-weight:600;z-index:9999;transition:opacity 0.5s;font-size:0.9rem;box-shadow:0 4px 15px rgba(0,0,0,0.4);';
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            t.style.background = type==='success' ? '#16a34a' : '#dc2626';
+            t.style.color = 'white';
+            t.style.opacity = '1';
+            clearTimeout(t._timeout);
+            t._timeout = setTimeout(()=>{ t.style.opacity='0'; }, 3500);
         }
 
         function updateThreshold(val) {

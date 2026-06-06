@@ -623,3 +623,107 @@ RuntimeError: 	ALBroker::createBroker
 2026-05-31 16:20:58 [INFO] === CONECTARE la IP: 192.168.1.152 ===
 2026-05-31 16:20:58 [INFO] Vocea nativa a fost dezactivata din PC.
 2026-05-31 16:20:59 [INFO] === CONECTARE REUSITA ===
+2026-05-31 16:33:46 [INFO] === CONECTARE la IP: 192.168.1.152 ===
+2026-05-31 16:33:48 [INFO] === CONECTARE REUSITA ===
+2026-05-31 16:33:57 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 16:34:11 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-05-31 16:36:15 [INFO] --- ACTIUNE START: shutdown ---
+2026-05-31 16:36:25 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	Service removed
+2026-06-06 09:39:13 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 09:39:16 [INFO] === CONECTARE REUSITA ===
+2026-06-06 09:39:20 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-06-06 09:53:18 [INFO] --- ACTIUNE START: shutdown ---
+2026-06-06 09:53:28 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	Service removed
+2026-06-06 09:55:22 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 09:55:25 [INFO] === CONECTARE REUSITA ===
+2026-06-06 09:55:28 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-06-06 10:23:36 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-06-06 10:30:11 [ERROR] Eroare salvare profile: 'ascii' codec can't encode character u'\u0103' in position 29: ordinal not in range(128)
+2026-06-06 10:30:16 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 10:30:19 [INFO] === CONECTARE REUSITA ===
+2026-06-06 10:46:45 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 10:46:48 [INFO] === CONECTARE REUSITA ===
+2026-06-06 10:46:55 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-06-06 10:47:03 [INFO] Evaluare autism oprita automat la pornirea chat-ului normal.
+2026-06-06 10:47:29 [WARNING] Avertisment BasicAwareness: 	ALBasicAwareness::setStimulusDetectionEnabled
+		ALBasicAwareness::setStimulusDetectionEnabled
+	Wrong stimulus name, got: Face
+2026-06-06 10:54:00 [ERROR] Eroare salvare profile: 'ascii' codec can't encode character u'\u0103' in position 27: ordinal not in range(128)
+2026-06-06 10:54:16 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 10:54:17 [INFO] === CONECTARE REUSITA ===
+2026-06-06 11:26:19 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 11:26:22 [INFO] === CONECTARE REUSITA ===
+2026-06-06 11:26:43 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 11:26:45 [INFO] === CONECTARE REUSITA ===
+2026-06-06 12:12:29 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 12:12:35 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+2026-06-06 12:12:35 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 144, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+
+2026-06-06 12:12:37 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 12:12:42 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+2026-06-06 12:12:42 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 144, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+
+2026-06-06 12:12:45 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 12:12:50 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+2026-06-06 12:12:50 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 144, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+
+2026-06-06 12:12:53 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 12:12:56 [INFO] === CONECTARE REUSITA ===
+2026-06-06 12:13:44 [INFO] Evaluare autism oprita automat la pornirea chat-ului normal.
+2026-06-06 12:16:26 [INFO] --- ACTIUNE START: shutdown ---
+2026-06-06 12:16:35 [ERROR] Eroare video: 	ALVideoDevice::getImageRemote
+	Service removed
+2026-06-06 19:13:09 [INFO] === CONECTARE la IP: 192.168.1.238 ===
+2026-06-06 19:13:14 [ERROR] [EXCEPTIE] connect_robot: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+2026-06-06 19:13:14 [ERROR] Traceback (most recent call last):
+  File "C:\Users\Matei\PycharmProjects\NAO\ANAO_WEB\app.py", line 144, in connect_robot
+    proxies["system"] = ALProxy("ALSystem", ip, NAO_PORT)
+  File "C:\Users\Matei\PycharmProjects\NAO\naoqi.py", line 237, in __init__
+    inaoqi.proxy.__init__(self, args[0], args[1], args[2])
+  File "C:\Users\Matei\PycharmProjects\NAO\inaoqi.py", line 476, in __init__
+    this = _inaoqi.new_proxy(*args)
+RuntimeError: 	ALBroker::createBroker
+	Cannot connect to tcp://192.168.1.238:9559
+

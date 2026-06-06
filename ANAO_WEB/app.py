@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# NAO WEB COMMANDER v83.1 - RESTORED UTILS & SAFE MIC
+# NAO WEB COMMANDER v85.0 - THE ULTIMATE NATIVE SILENCER
 
 from flask import Flask, render_template, Response, request, jsonify
 import time
@@ -47,7 +47,6 @@ def log_exception(context, e):
     logger.error(traceback.format_exc())
 
 
-# ============================================================
 AUDIO_FILES = {
     "guitar": "/home/nao/guitar.mp3", "sax": "/home/nao/sax.mp3",
     "zombie": "/home/nao/zombie.mp3", "disco": "/home/nao/disco.mp3",
@@ -115,7 +114,6 @@ tracking_enabled = False
 global_face_data = None
 
 
-# ============================================================
 def load_profiles():
     if os.path.exists(PROFILES_FILE):
         try:
@@ -135,7 +133,7 @@ def save_profiles(profiles):
 
 
 # ============================================================
-# ROBOT CONNECT - OPRESTE VOCEA NATIVA EXPLICIT
+# ROBOT CONNECT
 # ============================================================
 def connect_robot(ip):
     global proxies, robot_ip, is_connected, voice_enabled, tracking_enabled
@@ -178,11 +176,10 @@ def connect_robot(ip):
         except:
             pass
 
-        # DEZACTIVAM VOCEA NATIVA DE LA INCEPUT
+        # DEZACTIVAM VOCEA NATIVA LA CONECTARE
         try:
             proxies["asr"] = ALProxy("ALSpeechRecognition", ip, NAO_PORT)
             proxies["asr"].pause(True)
-            log("Vocea nativa a fost dezactivata din PC.", "INFO")
         except:
             pass
         try:
@@ -191,7 +188,6 @@ def connect_robot(ip):
         except:
             pass
 
-        # II PERMITEM SA FIE INTERACTIV PENTRU A SE MISCA
         try:
             if proxies["life"]: proxies["life"].setState("interactive")
         except:
@@ -210,6 +206,33 @@ def connect_robot(ip):
         is_connected = False
         log_exception("connect_robot", e)
         return False, str(e)
+
+
+# ============================================================
+# NOUL WATCHDOG PENTRU SILENTIEREA NATIVA (EXECUTOR DE FUNDAL)
+# Acest thread se asigura ca AutonomousLife nu reporneste niciodata vocea
+# cat timp chat-ul Gemini este activ pe ecran.
+# ============================================================
+def native_silencer_watchdog():
+    global voice_enabled, is_connected
+    while True:
+        if is_connected and voice_enabled:
+            try:
+                # Fortam MUTE la Dialogul Nativ din 3 in 3 secunde!
+                if proxies["dialog"]:
+                    proxies["dialog"].closeDialog()
+                if proxies["asr"]:
+                    proxies["asr"].pause(True)
+                    proxies["asr"].setAudioExpression(False)
+                    proxies["asr"].setVisualExpression(False)
+            except Exception:
+                pass
+        time.sleep(3.0)
+
+
+t_silencer = threading.Thread(target=native_silencer_watchdog)
+t_silencer.daemon = True
+t_silencer.start()
 
 
 # ============================================================
@@ -643,7 +666,7 @@ def tickle_monitor_loop():
                         if not chat_busy:
                             proxies["behavior"].post.runBehavior("animations/Stand/Emotions/Positive/Laugh_1")
                             time.sleep(1.0)
-            except:
+            except Exception as e:
                 pass
         time.sleep(0.2)
 
@@ -667,7 +690,10 @@ def poll_chat_logs_loop():
                     t_str = datetime.datetime.fromtimestamp(float(l["id"])).strftime("%H:%M:%S")
                     formatted_logs.append({"sender": l["sender"], "msg": l["msg"], "time": t_str, "id": str(l["id"])})
                 chat_logs = formatted_logs
-                if voice_enabled and not data.get("active", False): voice_enabled = False
+
+                # Sincronizare stare buton
+                if voice_enabled and not data.get("active", False) and not data.get("autism_active", False):
+                    voice_enabled = False
             except:
                 pass
         time.sleep(1.0)
@@ -679,7 +705,7 @@ t_poll.start()
 
 
 # ============================================================
-# UTILS (RESTABILITE AICI)
+# UTILS
 # ============================================================
 def play_music_file(key_name):
     if not proxies["player"]: return
@@ -1029,23 +1055,39 @@ def api_toggle_voice():
 @app.route('/api/chat/start')
 def chat_start():
     global voice_enabled
+    if not robot_ip: return jsonify({'status': 'error', 'msg': 'Robot neconectat'})
+    # Opreste evaluarea autism daca era activa
+    try:
+        urllib2.urlopen("http://%s:%s/autism/stop" % (robot_ip, CHAT_SERVER_PORT), timeout=2)
+        log("Evaluare autism oprita automat la pornirea chat-ului normal.")
+    except: pass
     if voice_enabled: send_chat_command("stop"); voice_enabled = False
     ok = send_chat_command("start")
-    if ok: enable_tracking_internal()
+    if ok:
+        voice_enabled = True
+        enable_tracking_internal()
     return jsonify({'status': 'ok' if ok else 'error'})
 
 
 @app.route('/api/chat/stop')
 def chat_stop():
+    global voice_enabled
     send_chat_command("stop")
     disable_tracking_internal()
+    voice_enabled = False
     return jsonify({'status': 'ok'})
 
 
 @app.route('/api/autism/start')
 def autism_start():
+    global voice_enabled
     if not robot_ip: return jsonify({'status': 'error', 'msg': 'Robot neconectat'})
     try:
+        # Opreste chat-ul normal daca era activ
+        if voice_enabled:
+            send_chat_command("stop")
+            voice_enabled = False
+            log("Chat normal oprit automat la pornirea evaluarii autism.")
         urllib2.urlopen("http://%s:%s/autism/start" % (robot_ip, CHAT_SERVER_PORT), timeout=3)
         enable_tracking_internal()
         return jsonify({'status': 'ok'})
@@ -1155,11 +1197,33 @@ def add_evaluare(profile_id):
                 'nivel': data.get('nivel', ''),
                 'scoruri_pe_intrebari': data.get('scoruri_pe_intrebari', []),
                 'observatii': data.get('observatii', []),
-                'mesaj_final': data.get('mesaj_final', '')
+                'mesaj_final': data.get('mesaj_final', ''),
+                'transcriere': data.get('transcriere', [])
             }
             p['evaluari'].append(evaluare)
             save_profiles(profiles)
             return jsonify({'status': 'ok', 'evaluare': evaluare})
+    return jsonify({'status': 'error', 'msg': 'Profil negasit'}), 404
+
+
+@app.route('/api/profiles/<int:profile_id>/chat', methods=['POST'])
+def add_chat_log(profile_id):
+    """Salveaza transcrierea unei sesiuni de chat normal in profil."""
+    data = request.get_json()
+    if not data: return jsonify({'status': 'error'}), 400
+    profiles = load_profiles()
+    for p in profiles:
+        if p['id'] == profile_id:
+            if 'chat_sessions' not in p:
+                p['chat_sessions'] = []
+            session = {
+                'data': time.strftime("%Y-%m-%d %H:%M:%S"),
+                'mesaje': data.get('mesaje', []),
+                'durata': data.get('durata', '')
+            }
+            p['chat_sessions'].append(session)
+            save_profiles(profiles)
+            return jsonify({'status': 'ok'})
     return jsonify({'status': 'error', 'msg': 'Profil negasit'}), 404
 
 
