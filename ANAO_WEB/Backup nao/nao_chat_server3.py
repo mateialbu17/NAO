@@ -21,7 +21,7 @@ def log_msg(module, msg):
 
 # --- CONFIGURARI ---
 GOOGLE_CREDENTIALS_PATH = "/home/nao/JSON_BUN.json"
-GEMINI_API_KEY = "AIzaSyCwCOyGA5SKqYFzwl15p1Vs_jOR33yxkzA"
+GEMINI_API_KEY =
 
 # PROMPT OPTIMIZAT PENTRU VITEZA — scurt dar pastreaza personalitatea
 # Instructiunile complexe (detectare audienta, adaptare stil) sunt mutate

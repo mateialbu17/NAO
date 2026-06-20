@@ -47,7 +47,7 @@ def log_msg(module, msg, level="INFO"):
 
 
 GOOGLE_CREDENTIALS_PATH = "/home/nao/JSON_BUN.json"
-GEMINI_API_KEY = "AIzaSyCwCOyGA5SKqYFzwl15p1Vs_jOR33yxkzA"
+GEMINI_API_KEY =
 
 # --- CONTEXT STT (Vocabular fortat pentru Google) ---
 CUSTOM_VOCABULARY = [

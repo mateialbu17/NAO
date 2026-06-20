@@ -14,7 +14,7 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # --- CONFIGURARI ---
 GOOGLE_CREDENTIALS_PATH = "/home/nao/JSON_BUN.json"
-GEMINI_API_KEY = "AIzaSyCwCOyGA5SKqYFzwl15p1Vs_jOR33yxkzA"
+GEMINI_API_KEY =
 
 ROBOT_PERSONA_RO = (
     "Instructiuni stricte: "

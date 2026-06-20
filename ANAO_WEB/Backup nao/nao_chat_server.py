@@ -9,7 +9,7 @@ from threading import Thread
 
 # --- CONFIGURARI ---
 GOOGLE_CREDENTIALS_PATH = "/home/nao/JSON_BUN.json"
-GEMINI_API_KEY = "AIzaSyChNgQa1TnOUWnIMghjoxxCEtmpr3AvGas"
+GEMINI_API_KEY =
 
 ROBOT_PERSONA = """
 Instructiuni stricte:

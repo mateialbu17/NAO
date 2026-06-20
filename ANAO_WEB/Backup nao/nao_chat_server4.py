@@ -18,7 +18,7 @@ def log_msg(module, msg):
     print("[%s] [%s] %s" % (t, module, msg))
 
 GOOGLE_CREDENTIALS_PATH = "/home/nao/JSON_BUN.json"
-GEMINI_API_KEY = "AIzaSyCwCOyGA5SKqYFzwl15p1Vs_jOR33yxkzA"
+GEMINI_API_KEY =
 
 ROBOT_PERSONA_RO = (
     "Esti NAO, un robot umanoid creat de SoftBank Robotics, aflat la Universitatea de Vest din Timisoara. "

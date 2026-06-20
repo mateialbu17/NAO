@@ -20,7 +20,7 @@ def log_msg(module, msg):
 
 # --- CONFIGURARI ---
 GOOGLE_CREDENTIALS_PATH = "/home/nao/JSON_BUN.json"
-GEMINI_API_KEY = "AIzaSyCwCOyGA5SKqYFzwl15p1Vs_jOR33yxkzA"
+GEMINI_API_KEY =
 
 ROBOT_PERSONA_RO = (
     "Esti NAO, un robot umanoid mic, simpatic si inteligent, creat de SoftBank Robotics."

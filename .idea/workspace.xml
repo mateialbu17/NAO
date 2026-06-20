@@ -4,14 +4,8 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="3c6d2457-a01e-4968-badb-42a2dc4c5dce" name="Changes" comment="v5 stabil">
-      <change afterPath="$PROJECT_DIR$/ANAO_WEB/Backup nao/naofinal.py" afterDir="false" />
+    <list default="true" id="3c6d2457-a01e-4968-badb-42a2dc4c5dce" name="Changes" comment="final1">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/app.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/autism_profiles.json" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/autism_profiles.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/nao_debug.log" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/nao_debug.log" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/robot_history.txt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/ANAO_WEB/templates/index.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -226,7 +220,15 @@
       <option name="project" value="LOCAL" />
       <updated>1780234337735</updated>
     </task>
-    <option name="localTasksCounter" value="15" />
+    <task id="LOCAL-00015" summary="final1">
+      <option name="closed" value="true" />
+      <created>1780762412119</created>
+      <option name="number" value="00015" />
+      <option name="presentableId" value="LOCAL-00015" />
+      <option name="project" value="LOCAL" />
+      <updated>1780762412119</updated>
+    </task>
+    <option name="localTasksCounter" value="16" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -236,7 +238,8 @@
     <MESSAGE value="V3 cu rom+eng" />
     <MESSAGE value="v4 stabil" />
     <MESSAGE value="v5 stabil" />
-    <option name="LAST_COMMIT_MESSAGE" value="v5 stabil" />
+    <MESSAGE value="final1" />
+    <option name="LAST_COMMIT_MESSAGE" value="final1" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
