@@ -1,0 +1,6 @@
+{
+  "gemini_api_key": "cheia API Gemini aici (de pe aistudio.google.com/apikey)",
+  "google_credentials_file": "google_key.json",
+  "robot_user": "nao",
+  "robot_password": ""
+}

@@ -1,0 +1,17 @@
+# chei si configurari personale
+config.json
+config_cv.json
+google_key.json
+*.pem
+.env
+# date generate de aplicatie
+sesiuni/
+profiluri_cv/
+voce_cache/
+instalat.txt
+robot_history.txt
+*.log
+# fisiere de sistem
+__pycache__/
+*.pyc
+.DS_Store

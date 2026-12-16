@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>NAO Commander · ecran pentru elev</title>
+<link rel="stylesheet" href="/static/ecran.css?v=2">
+</head>
+<body class="ecran">
+  <div class="ec-sus">
+    <span class="ec-titlu" id="ecTitlu">NAO Commander</span>
+    <span class="ec-progres" id="ecProgres"></span>
+    <button class="ec-buton" id="ecComplet" title="Ecran complet" aria-label="Ecran complet">⛶</button>
+  </div>
+
+  <main class="ec-scena" id="ecScena">
+    <div class="ec-tinta" id="ecTinta" aria-hidden="true"></div>
+    <h1 class="ec-text" id="ecText">Ecranul e pregătit</h1>
+    <p class="ec-sub" id="ecSub">Instrucțiunile apar aici când pornește calibrarea.</p>
+    <div class="ec-cerc" id="ecCerc">
+      <svg viewBox="0 0 120 120"><circle class="fond" cx="60" cy="60" r="52"/><circle class="arc" id="ecArc" cx="60" cy="60" r="52"/></svg>
+      <span id="ecRamas"></span>
+    </div>
+  </main>
+
+  <div class="ec-sunet" id="ecSunet" hidden>
+    <button class="ec-sunet-btn" id="ecSunetBtn">🔊 Atinge pentru a porni vocea</button>
+  </div>
+  <div class="ec-avert" id="ecAvert" hidden></div>
+<script src="/static/voce_ro.js?v=1"></script>
+<script src="/static/ecran.js?v=2"></script>
+</body>
+</html>

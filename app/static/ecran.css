@@ -1,0 +1,70 @@
+/* Ecranul pentru elev si fisa de evaluare: pagini independente de restul aplicatiei
+   (se deschid si de pe tableta, prin serverul separat). */
+:root { --fond:#0d1117; --card:#161b22; --linie:#30363d; --text:#e6edf3; --slab:#8b949e;
+        --verde:#3fb950; --rosu:#f85149; --galben:#d29922; --albastru:#2f81f7; }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--fond); color:var(--text);
+             font-family:Inter, -apple-system, "Segoe UI", system-ui, sans-serif; }
+button { font:inherit; }
+
+/* ---------- ecranul elevului ---------- */
+body.ecran { display:flex; flex-direction:column; overflow:hidden; user-select:none; -webkit-user-select:none; }
+.ec-sus { display:flex; align-items:center; gap:14px; padding:14px 20px; color:var(--slab); font-size:0.95rem; }
+.ec-titlu { font-weight:600; letter-spacing:.02em; }
+.ec-progres { margin-left:auto; font-variant-numeric:tabular-nums; }
+.ec-buton { background:transparent; color:var(--slab); border:1px solid var(--linie); border-radius:10px;
+            width:40px; height:40px; cursor:pointer; }
+.ec-scena { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2.2vh;
+            padding:2vh 4vw 6vh; text-align:center; }
+.ec-text { margin:0; font-size:clamp(2rem, 6.2vw, 4.6rem); font-weight:700; line-height:1.12; max-width:18ch;
+           transition:opacity .35s ease, transform .35s ease; }
+.ec-text.schimbat { opacity:0; transform:translateY(8px); }
+.ec-sub { margin:0; color:var(--slab); font-size:clamp(1rem, 2.2vw, 1.5rem); max-width:40ch; min-height:1.4em; }
+.ec-tinta { width:clamp(140px, 24vh, 240px); height:clamp(140px, 24vh, 240px); }
+.ec-tinta svg { width:100%; height:100%; }
+.ec-tinta .pulsa { animation:pulsa 1.6s ease-in-out infinite; transform-origin:center; }
+@keyframes pulsa { 50% { transform:scale(1.06); opacity:.85; } }
+.ec-cerc { position:relative; width:92px; height:92px; opacity:0; transition:opacity .3s; }
+.ec-cerc.vizibil { opacity:1; }
+.ec-cerc svg { width:100%; height:100%; transform:rotate(-90deg); }
+.ec-cerc circle { fill:none; stroke-width:9; }
+.ec-cerc .fond { stroke:var(--linie); }
+.ec-cerc .arc { stroke:var(--albastru); stroke-linecap:round; stroke-dasharray:326.7; transition:stroke-dashoffset .3s linear; }
+.ec-cerc span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+                font-size:1.6rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.ec-sunet { position:fixed; left:0; right:0; bottom:22px; display:flex; justify-content:center; pointer-events:none; }
+.ec-sunet[hidden] { display:none; }
+.ec-sunet-btn { pointer-events:auto; font-size:1.05rem; padding:.75em 1.4em; border-radius:999px; border:0; background:var(--albastru);
+                color:#fff; cursor:pointer; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+body.gata .ec-text { color:var(--verde); }
+.ec-avert { position:fixed; left:16px; right:16px; top:56px; padding:10px 14px; border-radius:10px; background:#3b2e0a;
+            border:1px solid #9e6a03; color:#f0d58a; font-size:.95rem; text-align:center; }
+.ec-avert[hidden] { display:none; }
+
+/* ---------- fisa de evaluare ---------- */
+body.fisa { padding:20px; max-width:880px; margin:0 auto; height:auto; min-height:100%; }
+.fi-antet h1 { margin:0 0 4px; font-size:1.5rem; }
+.fi-antet p { margin:0 0 16px; color:var(--slab); }
+.fi-card { background:var(--card); border:1px solid var(--linie); border-radius:14px; padding:16px 18px; margin:0 0 14px; }
+.fi-card h2 { margin:0 0 4px; font-size:1.08rem; }
+.fi-card .intrebare { color:var(--slab); margin:0 0 12px; font-size:.95rem; }
+.fi-select, .fi-input, .fi-text { width:100%; background:var(--fond); color:var(--text); border:1px solid var(--linie);
+                                  border-radius:10px; padding:12px; font-size:1rem; }
+.fi-text { min-height:64px; margin-top:10px; resize:vertical; }
+.fi-note { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; }
+.fi-nota { border:1px solid var(--linie); background:var(--fond); color:var(--text); border-radius:12px; padding:12px 4px;
+           cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; min-height:74px;
+           transition:background .15s, border-color .15s, transform .1s; }
+.fi-nota b { font-size:1.4rem; }
+.fi-nota small { font-size:.72rem; color:var(--slab); text-align:center; }
+.fi-nota:active { transform:scale(.97); }
+.fi-nota.ales { background:rgba(47,129,247,.18); border-color:var(--albastru); }
+.fi-nota.ales small { color:var(--text); }
+.fi-trimite { width:100%; padding:16px; border:0; border-radius:12px; background:var(--albastru); color:#fff;
+              font-size:1.1rem; font-weight:600; cursor:pointer; }
+.fi-mesaj { margin:10px 0 0; min-height:1.2em; color:var(--galben); }
+.fi-tabel { width:100%; border-collapse:collapse; font-size:.95rem; }
+.fi-tabel th, .fi-tabel td { text-align:left; padding:9px 6px; border-bottom:1px solid var(--linie); }
+.fi-tabel td.num, .fi-tabel th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.fi-nota-mica { color:var(--slab); font-size:.86rem; line-height:1.45; }
+@media (max-width:560px) { .fi-nota small { display:none; } .fi-nota { min-height:56px; } }

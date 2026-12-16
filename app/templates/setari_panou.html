@@ -1,0 +1,464 @@
+{# ================================================================
+   Panoul de setari.
+
+   E un strat peste toata pagina, nu o fila obisnuita, tocmai ca sa
+   poata fi deschis SI din ecranul de conectare. Daca ar fi fost o
+   fila, cineva care nu are cheia Gemini (sau nici robot) nu ar fi
+   ajuns niciodata la el: ecranul de conectare acopera aplicatia.
+   ================================================================ #}
+<div class="setari-strat" id="panouSetari" hidden>
+  <div class="setari-fereastra" role="dialog" aria-modal="true" aria-labelledby="setariTitlu">
+
+    <div class="setari-antet">
+      <div>
+        <h1 id="setariTitlu" data-i18n="set.titlu">Setări</h1>
+        <p class="setari-sub" data-i18n="set.sub">Se salvează automat, pe măsură ce le schimbi.</p>
+      </div>
+      <button class="setari-inchide" onclick="inchideSetari()" aria-label="Închide" title="Închide (Esc)">&times;</button>
+    </div>
+
+    <div class="setari-corp">
+      <nav class="setari-meniu" id="setariMeniu">
+        <button class="setari-tab activ" data-sectiune="s-aspect"><span>🎨</span><span data-i18n="set.nav.aspect">Aspect</span></button>
+        <button class="setari-tab" data-sectiune="s-chei"><span>🔑</span><span data-i18n="set.nav.chei">Chei și acces</span></button>
+        <button class="setari-tab" data-sectiune="s-robot"><span>🤖</span><span data-i18n="set.nav.robot">Robot și rețea</span></button>
+        <button class="setari-tab" data-sectiune="s-implicite"><span>🎚️</span><span data-i18n="set.nav.implicite">Comportamente</span></button>
+        <button class="setari-tab" data-sectiune="s-video"><span>🎥</span><span data-i18n="set.nav.video">Cameră video</span></button>
+        <button class="setari-tab" data-sectiune="s-date"><span>💾</span><span data-i18n="set.nav.date">Date</span></button>
+        <button class="setari-tab" data-sectiune="s-despre"><span>ℹ️</span><span data-i18n="set.nav.despre">Despre</span></button>
+      </nav>
+
+      <div class="setari-continut">
+
+        <!-- ============ ASPECT ============ -->
+        <section class="setari-sectiune activa" id="s-aspect">
+          <h2 data-i18n="set.aspect.titlu">Aspect</h2>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.tema">Temă</label>
+              <small data-i18n="set.tema.desc">„După sistem" urmează setarea din Windows sau macOS.</small>
+            </div>
+            <div class="segmentat" id="segTema">
+              <button data-val="dark" data-i18n="set.tema.dark">Închisă</button>
+              <button data-val="light" data-i18n="set.tema.light">Deschisă</button>
+              <button data-val="sistem" data-i18n="set.tema.sistem">După sistem</button>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.limba">Limba interfeței</label>
+              <small data-i18n="set.limba.desc">Schimbă textele aplicației. Limba în care vorbește robotul se alege separat, la Comportamente.</small>
+            </div>
+            <div class="segmentat" id="segLimba">
+              <button data-val="ro">Română</button>
+              <button data-val="en">English</button>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.densitate">Densitate</label>
+              <small data-i18n="set.densitate.desc">Compactă înghesuie mai mult conținut pe ecranele mici.</small>
+            </div>
+            <div class="segmentat" id="segDensitate">
+              <button data-val="normal" data-i18n="set.densitate.normal">Normală</button>
+              <button data-val="compact" data-i18n="set.densitate.compact">Compactă</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ CHEI SI ACCES ============ -->
+        <section class="setari-sectiune" id="s-chei">
+          <h2 data-i18n="set.chei.titlu">Chei și acces</h2>
+
+          <div class="bloc">
+            <div class="bloc-antet">
+              <h3 data-i18n="set.gemini.titlu">Cheia Gemini</h3>
+              <span class="pastila" id="stareCheie">—</span>
+            </div>
+            <p class="bloc-desc" data-i18n="set.gemini.desc">
+              Fără ea, robotul nu poate răspunde în conversație. Restul aplicației merge oricum.
+              O iei gratuit de pe aistudio.google.com/apikey.
+            </p>
+            <div class="camp-cu-buton">
+              <input type="password" id="campCheie" autocomplete="off" spellcheck="false"
+                     placeholder="AIza..." data-i18n-ph="set.gemini.ph">
+              <button class="btn-mic" id="btnAratCheie" onclick="comutaVizibilitateCheie()"
+                      data-i18n="set.arata">Arată</button>
+            </div>
+            <div class="butoane-rand">
+              <button class="btn-sec" onclick="verificaCheia()" data-i18n="set.gemini.verifica">Verifică cheia</button>
+              <button class="btn-primar" onclick="salveazaCheia()" data-i18n="set.salveaza">Salvează</button>
+              <button class="btn-sters" onclick="stergeCheia()" data-i18n="set.gemini.sterge">Șterge cheia</button>
+            </div>
+            <div class="mesaj" id="mesajCheie"></div>
+
+            <div class="avertisment" id="avizCheieRobot" hidden>
+              <strong data-i18n="set.gemini.robot.titlu">Robotul are încă vechea cheie</strong>
+              <p data-i18n="set.gemini.robot.desc">
+                Cheia pe care tocmai ai salvat-o e folosită de aplicație (modul dezvoltator).
+                Robotul are propria lui copie, scrisă în naofinal2.py. Până nu i-o trimiți,
+                el continuă să răspundă cu cea veche.
+              </p>
+              <div class="camp-pereche">
+                <input type="text" id="campIpRobot" placeholder="192.168.1.10"
+                       data-i18n-ph="set.gemini.robot.ip" autocomplete="off">
+                <input type="password" id="campParolaRobotCheie"
+                       placeholder="Parola SSH (dacă nu e salvată)"
+                       data-i18n-ph="set.gemini.robot.parola" autocomplete="off">
+              </div>
+              <button class="btn-primar" onclick="trimiteCheiaPeRobot()"
+                      data-i18n="set.gemini.robot.trimite">Trimite cheia pe robot</button>
+              <div class="mesaj" id="mesajCheieRobot"></div>
+            </div>
+          </div>
+
+          <div class="bloc">
+            <div class="bloc-antet">
+              <h3 data-i18n="set.google.titlu">Credențiale Google (voce)</h3>
+              <span class="pastila" id="stareGoogle">—</span>
+            </div>
+            <p class="bloc-desc" data-i18n="set.google.desc">
+              Fișierul .json de tip service account, din Google Cloud Console, cu
+              Speech-to-Text și Text-to-Speech activate. Fără el robotul nu aude și nu vorbește.
+            </p>
+            <input type="file" id="fisierGoogle" accept=".json" hidden onchange="incarcaGoogleJson()">
+            <button class="btn-sec" onclick="document.getElementById('fisierGoogle').click()"
+                    data-i18n="set.google.alege">Alege fișierul .json</button>
+            <div class="mesaj" id="mesajGoogle"></div>
+          </div>
+
+          <div class="bloc">
+            <div class="bloc-antet">
+              <h3 data-i18n="set.dev.titlu">Mod dezvoltator</h3>
+              <span class="pastila" id="stareDev">—</span>
+            </div>
+            <p class="bloc-desc" data-i18n="set.dev.desc">
+              Permite lucrul fără robot: robot simulat, randare 3D și conversație scrisă.
+              Se intră scriind „admin" în loc de IP, cu parola de mai jos.
+              Dacă nu există parolă, modul nu există deloc.
+            </p>
+            <div class="camp-pereche">
+              <input type="password" id="campParolaDevCurenta" autocomplete="off"
+                     placeholder="Parola actuală" data-i18n-ph="set.dev.curenta">
+              <input type="password" id="campParolaDevNoua" autocomplete="off"
+                     placeholder="Parola nouă (minim 6 caractere)" data-i18n-ph="set.dev.noua">
+            </div>
+            <div class="butoane-rand">
+              <button class="btn-primar" onclick="salveazaParolaDev()" data-i18n="set.dev.salveaza">Salvează parola</button>
+              <button class="btn-sters" onclick="dezactiveazaDev()" data-i18n="set.dev.dezactiveaza">Dezactivează modul</button>
+            </div>
+            <div class="mesaj" id="mesajDev"></div>
+          </div>
+        </section>
+
+        <!-- ============ ROBOT SI RETEA ============ -->
+        <section class="setari-sectiune" id="s-robot">
+          <h2 data-i18n="set.robot.titlu">Robot și rețea</h2>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.robot.ip">IP implicit</label>
+              <small data-i18n="set.robot.ip.desc">Se completează singur în ecranul de conectare.</small>
+            </div>
+            <input type="text" class="camp-scurt" id="setIpImplicit" data-setare="robot.ip_implicit"
+                   placeholder="192.168.1.10" autocomplete="off">
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.robot.auto">Conectare automată la pornire</label>
+              <small data-i18n="set.robot.auto.desc">Doar dacă IP-ul implicit e completat.</small>
+            </div>
+            <label class="comutator"><input type="checkbox" id="setAutoconectare" data-setare="robot.autoconectare"><span></span></label>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.robot.user">Utilizator SSH</label>
+              <small data-i18n="set.robot.user.desc">Contul de pe robot. Aproape întotdeauna „nao".</small>
+            </div>
+            <input type="text" class="camp-scurt" id="setRobotUser" autocomplete="off">
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.robot.parola">Parolă SSH</label>
+              <small id="stareParolaSsh" data-i18n="set.robot.parola.desc">Dacă o salvezi, nu-ți mai e cerută la fiecare trimitere pe robot.</small>
+            </div>
+            <div class="camp-cu-buton">
+              <input type="password" class="camp-scurt" id="setRobotParola" autocomplete="off">
+              <button class="btn-mic" onclick="salveazaParolaSsh()" data-i18n="set.salveaza">Salvează</button>
+            </div>
+          </div>
+
+          <h3 class="sub-titlu" data-i18n="set.porturi">Porturi</h3>
+          <p class="bloc-desc" data-i18n="set.porturi.desc">
+            Se schimbă doar dacă știi de ce. După modificare trebuie repornită aplicația.
+          </p>
+          <div class="grila-3">
+            <div><label data-i18n="set.port.naoqi">NAOqi</label>
+              <input type="number" id="setPortNaoqi" data-setare="robot.port_naoqi" min="1" max="65535"></div>
+            <div><label data-i18n="set.port.server">Server robot</label>
+              <input type="number" id="setPortServer" data-setare="robot.port_server" min="1" max="65535"></div>
+            <div><label data-i18n="set.port.dashboard">Dashboard</label>
+              <input type="number" id="setPortDashboard" data-setare="robot.port_dashboard" min="1" max="65535"></div>
+          </div>
+
+          <div class="rand-setare periculos">
+            <div class="rand-text">
+              <label data-i18n="set.retea">Acces din rețea</label>
+              <small data-i18n="set.retea.desc">
+                Implicit aplicația e vizibilă doar pe acest calculator. Dacă activezi,
+                oricine din aceeași rețea poate deschide dashboard-ul și comanda robotul,
+                fără parolă. Activează doar în rețele în care ai încredere.
+              </small>
+            </div>
+            <label class="comutator"><input type="checkbox" id="setAccesRetea" data-setare="robot.acces_retea"><span></span></label>
+          </div>
+        </section>
+
+        <!-- ============ COMPORTAMENTE IMPLICITE ============ -->
+        <section class="setari-sectiune" id="s-implicite">
+          <h2 data-i18n="set.impl.titlu">Comportamente implicite</h2>
+          <p class="bloc-desc" data-i18n="set.impl.desc">
+            Valorile de la care pornește robotul după fiecare conectare. Înainte se reseteau
+            de fiecare dată și trebuiau potrivite din nou.
+          </p>
+
+          <div class="rand-setare">
+            <div class="rand-text"><label data-i18n="set.impl.viteza">Viteză de deplasare</label></div>
+            <div class="cursor-cu-valoare">
+              <input type="range" id="setViteza" data-setare="implicite.viteza" min="10" max="100" step="5">
+              <output for="setViteza" id="valViteza">50%</output>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text"><label data-i18n="set.impl.volum">Volum</label></div>
+            <div class="cursor-cu-valoare">
+              <input type="range" id="setVolum" data-setare="implicite.volum" min="0" max="100" step="5">
+              <output for="setVolum" id="valVolum">60%</output>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.impl.limba">Limba conversației</label>
+              <small data-i18n="set.impl.limba.desc">În ce limbă ascultă și răspunde robotul.</small>
+            </div>
+            <div class="segmentat" id="segLimbaConv">
+              <button data-val="RO">Română</button>
+              <button data-val="EN">English</button>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.impl.vad">Sensibilitate microfon</label>
+              <small data-i18n="set.impl.vad.desc">Mai mic = robotul pornește mai ușor să asculte. Într-o sală zgomotoasă, urcă valoarea.</small>
+            </div>
+            <div class="cursor-cu-valoare">
+              <input type="range" id="setPragVad" data-setare="implicite.prag_vad" min="30" max="800" step="10">
+              <output for="setPragVad" id="valPragVad">130</output>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.impl.sonar">Prag de oprire la obstacol</label>
+              <small data-i18n="set.impl.sonar.desc">Distanța, în metri, la care robotul se oprește singur în fața unui obstacol.</small>
+            </div>
+            <div class="cursor-cu-valoare">
+              <input type="range" id="setPragProtectie" data-setare="implicite.prag_protectie" min="0.05" max="1.5" step="0.05">
+              <output for="setPragProtectie" id="valPragProtectie">0.35 m</output>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.impl.fata">Pornește urmărirea facială automat</label>
+              <small data-i18n="set.impl.fata.desc">Robotul urmărește fețele cu privirea imediat după conectare.</small>
+            </div>
+            <label class="comutator"><input type="checkbox" id="setFaceTracking" data-setare="implicite.face_tracking_auto"><span></span></label>
+          </div>
+        </section>
+
+        <!-- ============ VIDEO ============ -->
+        <section class="setari-sectiune" id="s-video">
+          <h2 data-i18n="set.video.titlu">Cameră video</h2>
+          <p class="bloc-desc" data-i18n="set.video.desc">
+            Imaginea vine de la robot prin rețea. Rezoluția mai mare arată mai bine, dar
+            încarcă rețeaua și procesorul robotului. Dacă imaginea se mișcă în salturi,
+            coboară rezoluția înainte de a coborî numărul de cadre.
+          </p>
+
+          <div class="rand-setare">
+            <div class="rand-text"><label data-i18n="set.video.rez">Rezoluție</label></div>
+            <div class="segmentat" id="segRezolutie">
+              <button data-val="0">160×120</button>
+              <button data-val="1">320×240</button>
+              <button data-val="2">640×480</button>
+              <button data-val="3">1280×960</button>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.video.fps">Cadre pe secundă</label>
+              <small data-i18n="set.video.fps.desc">Peste 12 cadre rareori se observă vreo diferență, dar traficul crește.</small>
+            </div>
+            <div class="cursor-cu-valoare">
+              <input type="range" id="setFps" data-setare="video.fps" min="1" max="25" step="1">
+              <output for="setFps" id="valFps">10</output>
+            </div>
+          </div>
+
+          <div class="rand-setare">
+            <div class="rand-text">
+              <label data-i18n="set.video.calitate">Calitatea imaginii</label>
+              <small data-i18n="set.video.calitate.desc">Compresia JPEG făcută de robot.</small>
+            </div>
+            <div class="cursor-cu-valoare">
+              <input type="range" id="setCalitate" data-setare="video.calitate" min="20" max="95" step="5">
+              <output for="setCalitate" id="valCalitate">55</output>
+            </div>
+          </div>
+
+          <p class="nota" data-i18n="set.video.nota">
+            Rezoluția și calitatea sunt cerute robotului. Un robot pe care rulează versiunea
+            veche a serverului le ignoră și trimite imaginea ca până acum — nu se strică nimic.
+          </p>
+        </section>
+
+        <!-- ============ DATE ============ -->
+        <section class="setari-sectiune" id="s-date">
+          <h2 data-i18n="set.date.titlu">Date</h2>
+
+          <div class="bloc">
+            <h3 data-i18n="set.date.dosar">Unde sunt salvate datele</h3>
+            <code class="cale" id="caleDosarDate">—</code>
+            <div class="butoane-rand">
+              <button class="btn-sec" onclick="deschideDosarDate()" data-i18n="set.date.deschide">Deschide dosarul</button>
+            </div>
+          </div>
+
+          <div class="bloc">
+            <h3 data-i18n="set.date.config">Configurare</h3>
+            <p class="bloc-desc" data-i18n="set.date.config.desc">
+              Exportul conține doar setările, fără chei și fără parole. Îl poți trimite unui coleg.
+            </p>
+            <div class="butoane-rand">
+              <a class="btn-sec" href="/api/setari/export" download data-i18n="set.date.export">Exportă setările</a>
+              <input type="file" id="fisierImport" accept=".json" hidden onchange="importaSetari()">
+              <button class="btn-sec" onclick="document.getElementById('fisierImport').click()"
+                      data-i18n="set.date.import">Importă setări</button>
+            </div>
+            <div class="mesaj" id="mesajImport"></div>
+          </div>
+
+          <div class="bloc">
+            <h3 data-i18n="set.date.fise">Fișe de evaluare</h3>
+            <p class="bloc-desc" data-i18n="set.date.fise.desc">
+              Sunt date despre persoane reale. Nu pleacă nicăieri automat — le descarci tu, când vrei.
+            </p>
+            <div class="butoane-rand">
+              <a class="btn-sec" href="/api/setari/fise/export" download data-i18n="set.date.fise.export">Exportă fișele</a>
+              <button class="btn-sters" onclick="stergeFise()" data-i18n="set.date.fise.sterge">Șterge toate fișele</button>
+            </div>
+            <div class="mesaj" id="mesajFise"></div>
+          </div>
+
+          <div class="bloc">
+            <h3 data-i18n="set.date.log">Jurnal</h3>
+            <div class="rand-setare">
+              <div class="rand-text">
+                <label data-i18n="set.date.nivel">Nivel de detaliu</label>
+                <small data-i18n="set.date.nivel.desc">DEBUG scrie mult și e util doar când cauți o problemă.</small>
+              </div>
+              <div class="segmentat" id="segNivelLog">
+                <button data-val="DEBUG">DEBUG</button>
+                <button data-val="INFO">INFO</button>
+                <button data-val="WARN">WARN</button>
+                <button data-val="ERROR">ERROR</button>
+              </div>
+            </div>
+            <div class="rand-setare">
+              <div class="rand-text">
+                <label data-i18n="set.date.telemetrie">Interval telemetrie</label>
+                <small data-i18n="set.date.telemetrie.desc">Cât de des sunt citiți senzorii. Prea des încarcă robotul degeaba.</small>
+              </div>
+              <div class="cursor-cu-valoare">
+                <input type="range" id="setIntervalTelemetrie" data-setare="avansat.interval_telemetrie"
+                       min="150" max="3000" step="50">
+                <output for="setIntervalTelemetrie" id="valIntervalTelemetrie">500 ms</output>
+              </div>
+            </div>
+            <div class="butoane-rand">
+              <a class="btn-sec" href="/api/logs" target="_blank" rel="noopener" data-i18n="set.date.vezi_log">Vezi jurnalul</a>
+              <button class="btn-sters" onclick="golesteLog()" data-i18n="set.date.goleste_log">Golește jurnalul</button>
+              <button class="btn-sters" onclick="golesteIstoric()" data-i18n="set.date.goleste_istoric">Golește istoricul de IP-uri</button>
+            </div>
+            <div class="mesaj" id="mesajDate"></div>
+          </div>
+
+          <div class="bloc bloc-periculos">
+            <h3 data-i18n="set.reset.titlu">Revenire la valorile prestabilite</h3>
+            <p class="bloc-desc" data-i18n="set.reset.desc">
+              Readuce toate setările la starea inițială și șterge cheia Gemini,
+              parola modului dezvoltator și parola SSH.
+            </p>
+            <button class="btn-periculos" onclick="deschideConfirmareReset()"
+                    data-i18n="set.reset.buton">Resetează tot</button>
+          </div>
+        </section>
+
+        <!-- ============ DESPRE ============ -->
+        <section class="setari-sectiune" id="s-despre">
+          <h2 data-i18n="set.despre.titlu">Despre</h2>
+          <div class="tabel-info" id="tabelDespre"></div>
+          <p class="nota" data-i18n="set.despre.nota">
+            Aplicația nu are nevoie de SDK-ul NAOqi pe calculator. Toate comenzile pleacă
+            prin rețea către serverul care rulează pe robot.
+          </p>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmarea resetarii: separata, ca sa nu se apese din greseala. -->
+  <div class="confirmare-strat" id="confirmareReset" hidden>
+    <div class="confirmare-cutie" role="alertdialog" aria-modal="true">
+      <h2 data-i18n="set.reset.conf.titlu">Sigur resetezi tot?</h2>
+      <p data-i18n="set.reset.conf.p1">Această acțiune nu poate fi anulată din aplicație. Se vor șterge:</p>
+      <ul>
+        <li><strong data-i18n="set.reset.conf.l1">cheia Gemini</strong>
+            <span data-i18n="set.reset.conf.l1b">— va trebui să pui alta, altfel robotul nu mai poate răspunde în conversație</span></li>
+        <li data-i18n="set.reset.conf.l2">parola modului dezvoltator (modul se dezactivează)</li>
+        <li data-i18n="set.reset.conf.l3">parola SSH a robotului</li>
+        <li data-i18n="set.reset.conf.l4">toate celelalte setări: temă, limbă, porturi, comportamente implicite</li>
+      </ul>
+      <p class="nota" data-i18n="set.reset.conf.p2">
+        Fișele de evaluare NU se șterg. Cheia Gemini de pe robot rămâne și ea neatinsă —
+        robotul continuă să răspundă cu ea până când i-o schimbi.
+      </p>
+      <p class="nota" data-i18n="set.reset.conf.p3">
+        Configurarea veche se salvează alături, ca „config.json.inainte-de-reset".
+      </p>
+      <label class="camp-confirmare">
+        <span data-i18n="set.reset.conf.scrie">Scrie <strong>RESETEAZA</strong> ca să confirmi:</span>
+        <input type="text" id="campConfirmareReset" autocomplete="off" spellcheck="false"
+               oninput="verificaConfirmareReset()">
+      </label>
+      <div class="butoane-rand">
+        <button class="btn-sec" onclick="inchideConfirmareReset()" data-i18n="set.anuleaza">Anulează</button>
+        <button class="btn-periculos" id="btnConfirmaReset" disabled onclick="executaReset()"
+                data-i18n="set.reset.conf.buton">Resetează tot</button>
+      </div>
+      <div class="mesaj" id="mesajReset"></div>
+    </div>
+  </div>
+</div>

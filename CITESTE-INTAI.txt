@@ -1,0 +1,115 @@
+INSTALARE PE macOS
+==================
+
+Ai trei variante. Prima merge aproape intotdeauna.
+
+
+VARIANTA 1  (incearca asta prima data)
+--------------------------------------
+
+Dublu-click pe:     1_instaleaza.command
+
+Daca se deschide wizardul, gata, nu mai citi nimic.
+
+
+VARIANTA 2  (daca ai primit mesajul cu "access privileges")
+-----------------------------------------------------------
+
+Dublu-click pe:     INSTALEAZA.py
+
+Repara permisiunile si porneste instalarea. Dupa el, si fisierele .command
+vor merge normal.
+
+Daca .py se deschide intr-un editor de text in loc sa ruleze:
+    click dreapta pe INSTALEAZA.py  ->  Open With  ->  Python Launcher
+
+
+VARIANTA 3  (garantat, prin Terminal)
+-------------------------------------
+
+Deschide Terminal (Command+Space, scrie "Terminal"), apoi scrie  cd  urmat de
+un spatiu, trage folderul "NAO_COMMANDER" peste fereastra Terminal si apasa Enter.
+Apoi copiaza si lipeste linia asta:
+
+    chmod +x *.command *.sh && ./1_instaleaza.command
+
+
+DE CE SE INTAMPLA
+-----------------
+
+Pe macOS, un fisier are nevoie de un "bit de executie" ca sa poata fi pornit.
+Windows nu are aceasta notiune, iar Google Drive, e-mailul si stickurile
+formatate pentru Windows sterg acest bit cand copiaza fisierele.
+
+Asa ca fisierul ajunge pe Mac fara dreptul de a fi executat, iar Finder
+refuza sa il deschida.
+
+CUM EVITI PE VIITOR: dezarhiveaza direct arhiva NAO_COMMANDER_macos.zip, nu
+un folder copiat. Formatul ZIP pastreaza permisiunile.
+
+
+"UNIDENTIFIED DEVELOPER"
+-----------------------
+
+Daca macOS spune ca fisierul e de la un dezvoltator neidentificat:
+
+    click dreapta pe fisier  ->  Open  ->  Open
+
+Se intampla o singura data pentru fiecare fisier. INSTALEAZA.py scoate
+singur aceasta eticheta pentru tot folderul.
+
+
+DACA APARE "externally-managed-environment"
+-------------------------------------------
+
+Nu trebuie sa faci nimic. Python-ul din Homebrew refuza implicit pip;
+installerul recunoaste mesajul si instaleaza pachetele in Python-ul cu care
+porneste aplicatia. Varianta cea mai simpla ramane Python de pe python.org.
+
+
+DACA WIZARDUL GRAFIC NU APARE
+-----------------------------
+
+Instalarea continua in terminal, cu aceiasi pasi. Merge la fel de bine.
+
+Daca vrei totusi fereastra grafica, Python-ul tau are nevoie de tkinter:
+    brew install python-tk
+sau instaleaza Python de pe python.org, care il include deja.
+
+
+DACA BROWSERUL SPUNE "Access to 127.0.0.1 was denied"
+-----------------------------------------------------
+
+Nu mai apare. Cauza era portul 5000, pe care macOS il foloseste pentru
+AirPlay Receiver incepand cu Monterey. AirPlay raspunde la orice cerere cu
+eroarea 403, iar browserul afisa exact acest mesaj.
+
+Aplicatia verifica acum cine raspunde pe port si, daca nu e ea, trece
+automat pe alt port (5001, 5002 si asa mai departe) si deschide singura
+browserul la adresa corecta.
+
+Daca vrei totusi sa eliberezi portul 5000:
+    Setari sistem -> General -> AirDrop si Handoff -> AirPlay Receiver, oprit
+
+
+DACA APLICATIA NU PORNESTE
+--------------------------
+
+Ruleaza din nou  1_instaleaza.command : recunoaste instalarea existenta si o
+repara fara sa-ti stearga cheile sau setarile.
+
+
+DUPA INSTALARE
+--------------
+
+Aplicatia apare in Applications si in Launchpad. O pornesti de acolo, ca pe
+orice alt program. Nu mai deschizi folderul acesta.
+
+
+ROBOTUL
+-------
+
+Pe robot faci un singur lucru, o singura data: deschide IP-ul robotului in
+browser -> Store -> la "Python 3 for NAO" apasa +. Restul il face wizardul,
+la pasul "Configureaza robotul" (sau, oricand, 3_trimite_pe_robot.command).
+Verificarea: 4_verifica_robot.command.

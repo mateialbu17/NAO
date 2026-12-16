@@ -1,0 +1,8 @@
+Modele pentru detectia privirii (pagina Sesiuni, contactul ochilor)
+
+face_landmark.tflite  - reteaua MediaPipe Face Mesh (468 de puncte ale fetei)
+iris_landmark.tflite  - reteaua MediaPipe Iris (conturul ochiului si irisul)
+
+Provin din pachetul MediaPipe 0.10.14 (Google), licenta Apache 2.0 - textul
+complet e in LICENSE-mediapipe.txt. Ruleaza prin OpenCV (cv2.dnn), fara
+pachetul mediapipe. Le foloseste ochi.py.

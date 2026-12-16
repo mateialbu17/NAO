@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAO 3D - Mod Admin</title>
+<style>
+    /* Aceleasi variabile ca in aplicatie, ca fereastra 3D sa urmeze tema.
+       Tema se primeste in adresa (?tema=light) de la fereastra principala. */
+    :root{
+        color-scheme:dark;
+        --bg:#0f1115; --card:#171a1f; --border:#252a31; --primary:#0ea5e9;
+        --text:#e6e9ee; --muted:#8b95a3; --ok:#10b981; --warn:#f59e0b;
+        --panou-2:#0b0d10;
+        --scena-1:#212934; --scena-2:#12151a; --scena-3:#0c0e12;
+        --strat:rgba(0,0,0,0.4); --strat-buton:rgba(0,0,0,0.45);
+        --grila:#ffffff; --umbra:0.42;
+    }
+    :root[data-theme="light"]{
+        color-scheme:light;
+        --bg:#f2f5f8; --card:#ffffff; --border:#dde3ea; --primary:#0284c7;
+        --text:#1b2430; --muted:#5b6876; --ok:#059669; --warn:#d97706;
+        --panou-2:#e6ebf1;
+        --scena-1:#e8eef5; --scena-2:#dbe4ee; --scena-3:#cfd9e5;
+        --strat:rgba(255,255,255,0.72); --strat-buton:rgba(255,255,255,0.8);
+        --grila:#334155; --umbra:0.22;
+    }
+    *{box-sizing:border-box;}
+    body{margin:0;background:var(--bg);color:var(--text);
+         font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;
+         display:flex;height:100vh;overflow:hidden;}
+    #scena{flex:1;position:relative;
+           background:radial-gradient(ellipse at 50% 30%,var(--scena-1) 0%,var(--scena-2) 55%,var(--scena-3) 100%);}
+    canvas{display:block;width:100%;height:100%;cursor:grab;outline:none;}
+    canvas:active{cursor:grabbing;}
+    #butoane button.activ{color:var(--primary);border-color:var(--primary);}
+    #faraGL{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+            text-align:center;padding:30px;color:var(--muted);font-size:0.9rem;line-height:1.6;}
+    #hud{position:absolute;top:14px;left:14px;font-size:0.76rem;color:var(--muted);
+         background:var(--strat);padding:8px 12px;border-radius:8px;line-height:1.7;
+         backdrop-filter:blur(4px);}
+    #hud b{color:var(--text);font-weight:600;}
+    #butoane{position:absolute;bottom:14px;left:14px;display:flex;gap:7px;}
+    #butoane button{background:var(--strat-buton);border:1px solid var(--border);
+         color:var(--muted);padding:6px 12px;border-radius:6px;cursor:pointer;
+         font-size:0.75rem;font-family:inherit;backdrop-filter:blur(4px);}
+    #butoane button:hover{color:var(--text);border-color:var(--primary);}
+    .panou{width:318px;background:var(--card);border-left:1px solid var(--border);
+           display:flex;flex-direction:column;overflow-y:auto;}
+    .sectiune{padding:14px 16px;border-bottom:1px solid var(--border);}
+    .titlu{font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;
+           color:var(--muted);margin-bottom:10px;font-weight:700;}
+    .rand{display:flex;justify-content:space-between;align-items:center;
+          font-size:0.84rem;padding:4px 0;}
+    .rand span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;}
+    .pastila{display:inline-flex;align-items:center;gap:6px;font-size:0.68rem;
+             font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;}
+    .pe{background:rgba(16,185,129,0.18);color:var(--ok);}
+    .off{background:rgba(139,149,163,0.14);color:var(--muted);}
+    .bara{height:6px;background:var(--panou-2);border-radius:3px;overflow:hidden;margin-top:4px;}
+    .bara i{display:block;height:100%;background:var(--primary);transition:width .25s;}
+    .art{font-size:0.71rem;display:flex;justify-content:space-between;
+         padding:2px 0;color:var(--muted);font-variant-numeric:tabular-nums;}
+    .art b{color:var(--text);font-weight:500;}
+    #ochi{width:14px;height:14px;border-radius:50%;box-shadow:0 0 10px currentColor;border:1px solid var(--border);}
+    .aviz{background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);
+          color:var(--warn);padding:9px 11px;border-radius:6px;font-size:0.76rem;line-height:1.5;}
+    .vorbeste{background:rgba(14,165,233,0.1);border:1px solid rgba(14,165,233,0.3);
+              padding:9px 11px;border-radius:6px;font-size:0.82rem;line-height:1.5;
+              color:var(--text);min-height:38px;}
+</style>
+</head>
+<body>
+<script>
+    // Tema vine din adresa: /admin/robot?tema=light. Asa fereastra 3D arata
+    // la fel cu aplicatia, fara sa mai ceara nimic serverului.
+    (function () {
+        var t = new URLSearchParams(location.search).get('tema') || 'dark';
+        if (t === 'sistem') {
+            t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+    })();
+</script>
+
+<div id="scena">
+    <div id="faraGL">Randarea 3D are nevoie de WebGL, care nu e disponibil in acest browser.<br>
+        Incearca Chrome, Edge, Firefox sau Safari, cu accelerarea grafica pornita.</div>
+    <div id="hud">
+        Trage ca sa rotesti &middot; scroll pentru zoom &middot; click dreapta ca sa muti<br>
+        <b id="hPostura">-</b> &middot; <span id="hFps"></span>
+    </div>
+    <div id="butoane">
+        <button onclick="vedere('fata')">Fata</button>
+        <button onclick="vedere('lateral')">Lateral</button>
+        <button onclick="vedere('spate')">Spate</button>
+        <button onclick="vedere('sus')">De sus</button>
+        <button id="btnRot" onclick="comutaRotire()">Rotire auto</button>
+        <button onclick="recentreaza()" title="Aduce robotul inapoi in centru, dupa ce a mers">Recentreaza</button>
+    </div>
+</div>
+
+<div class="panou">
+    <div class="sectiune">
+        <div class="titlu">Stare robot</div>
+        <div class="rand"><span>Postura</span><span id="sPostura">-</span></div>
+        <div class="rand"><span>Motoare</span><span id="sTreaz" class="pastila off">oprite</span></div>
+        <div class="rand"><span>Autonomous Life</span><span id="sViata">-</span></div>
+        <div class="rand"><span>Ochi</span><span id="ochi"></span></div>
+        <div class="rand"><span>Baterie</span><span id="sBat">-</span></div>
+        <div class="bara"><i id="barBat" style="width:0%"></i></div>
+    </div>
+
+    <div class="sectiune">
+        <div class="titlu">Activitate</div>
+        <div class="rand"><span>Comportament</span><span id="sComp">-</span></div>
+        <div class="rand"><span>Melodie</span><span id="sMel">-</span></div>
+        <div class="rand"><span>Mers</span><span id="sMers" class="pastila off">oprit</span></div>
+        <div class="rand"><span>Remote mode</span><span id="sRemote" class="pastila off">inactiv</span></div>
+        <div class="rand"><span>Urmarire fata</span><span id="sTrack" class="pastila off">inactiv</span></div>
+        <div class="rand"><span>Conversatie</span><span id="sChat" class="pastila off">inactiv</span></div>
+        <div class="bara" style="margin-top:10px"><i id="barAct" style="width:0%"></i></div>
+        <div class="rand" style="padding-top:2px"><span id="sAct" style="font-size:0.75rem">fara actiune</span></div>
+    </div>
+
+    <div class="sectiune">
+        <div class="titlu">Spune</div>
+        <div class="vorbeste" id="sVorbeste">&mdash;</div>
+    </div>
+
+    <div class="sectiune">
+        <div class="titlu">Echilibru</div>
+        <div class="rand"><span>Inclinare fata-spate</span><span id="sPitch">-</span></div>
+        <div class="rand"><span>Inclinare laterala</span><span id="sRoll">-</span></div>
+        <div class="rand"><span>Sprijin</span><span id="sSprijin">-</span></div>
+    </div>
+
+    <div class="sectiune">
+        <div class="titlu">Articulatii (radiani)</div>
+        <div id="listaArt"></div>
+    </div>
+
+    <div class="sectiune" id="zonaAviz" style="display:none">
+        <div class="aviz" id="aviz"></div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='prezenta.js') }}?v=1"></script>
+<script src="{{ url_for('static', filename='vendor/three-nao.min.js') }}"></script>
+<script src="{{ url_for('static', filename='nao3d.js') }}?v=3"></script>
+<script>
+// ===================================================================
+// Randarea robotului. Cinematica si sprijinul pe sol sunt in static/nao3d.js;
+// aici doar se construiesc formele si se deseneaza cu Three.js (inclus in
+// static/vendor, deci merge si fara internet).
+// ===================================================================
+const N = window.NAO3D;
+const scenaEl = document.getElementById('scena');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let renderer = null;
+try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch (e) { renderer = null; }
+
+// ---------- forme, in coordonatele robotului (X inainte, Y stanga, Z sus), in metri ----------
+const MAT = {
+    alb:     new THREE.MeshPhysicalMaterial({ color: 0xf3f4f6, roughness: 0.34, metalness: 0.0, clearcoat: 0.5, clearcoatRoughness: 0.3 }),
+    albastru:new THREE.MeshPhysicalMaterial({ color: 0x24386f, roughness: 0.36, metalness: 0.05, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
+    gri:     new THREE.MeshStandardMaterial({ color: 0x6b7079, roughness: 0.5, metalness: 0.35 }),
+    griInchis:new THREE.MeshStandardMaterial({ color: 0x33363c, roughness: 0.55, metalness: 0.2 }),
+    fata:    new THREE.MeshPhysicalMaterial({ color: 0x2a2e35, roughness: 0.22, metalness: 0.15, clearcoat: 0.9, clearcoatRoughness: 0.1 }),
+    talpa:   new THREE.MeshStandardMaterial({ color: 0x202226, roughness: 0.9 }),
+    ochi:    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveIntensity: 2.0, roughness: 0.4 }),
+    urechi:  new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x2f7dff, emissiveIntensity: 1.2, roughness: 0.4 }),
+    piept:   new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveIntensity: 1.0, roughness: 0.4 }),
+    lentila: new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.05, metalness: 0.3, clearcoat: 1 }),
+};
+
+const SFERA = (() => { const g = new THREE.SphereGeometry(1, 40, 28); g.rotateX(Math.PI / 2); return g; })();
+function umbre(m) { m.castShadow = true; m.receiveShadow = true; return m; }
+function elipsoid(rx, ry, rz, mat, pos) {
+    const m = umbre(new THREE.Mesh(SFERA, mat)); m.scale.set(rx, ry, rz); m.position.set(...pos); return m;
+}
+function capsula(r, lung, axa, mat, pos) {
+    const g = new THREE.CapsuleGeometry(r, lung, 10, 28);           // implicit pe axa Y
+    if (axa === 'x') g.rotateZ(Math.PI / 2); else if (axa === 'z') g.rotateX(Math.PI / 2);
+    const m = umbre(new THREE.Mesh(g, mat)); m.position.set(...pos); return m;
+}
+function cilindru(r, h, axa, mat, pos) {
+    const g = new THREE.CylinderGeometry(r, r, h, 32);
+    if (axa === 'x') g.rotateZ(Math.PI / 2); else if (axa === 'z') g.rotateX(Math.PI / 2);
+    const m = umbre(new THREE.Mesh(g, mat)); m.position.set(...pos); return m;
+}
+function cutie(lx, ly, lz, raza, mat, pos) {
+    const m = umbre(new THREE.Mesh(new THREE.RoundedBoxGeometry(lx, ly, lz, 4, raza), mat));
+    m.position.set(...pos); return m;
+}
+function inel(r, tub, normala, mat, pos) {
+    const g = new THREE.TorusGeometry(r, tub, 14, 40);             // implicit cu normala pe Z
+    if (normala === 'x') g.rotateY(Math.PI / 2); else if (normala === 'y') g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, mat); m.position.set(...pos); return m;
+}
+function disc(r, normala, mat, pos) {
+    const g = new THREE.CircleGeometry(r, 32);
+    if (normala === 'x') g.rotateY(Math.PI / 2); else if (normala === 'y') g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, mat); m.position.set(...pos); return m;
+}
+
+const degete = { L: [], R: [] };
+function mana(p) {
+    const s = p === 'L' ? 1 : -1, g = new THREE.Group();
+    g.add(cilindru(0.0165, 0.012, 'x', MAT.gri, [0.004, 0, 0]));
+    g.add(cutie(0.044, 0.024, 0.036, 0.009, MAT.griInchis, [0.032, 0, -0.004]));
+    // doua degete si degetul mare; se inchid dupa LHand / RHand
+    for (const [y, z, mare] of [[0, 0.009, false], [0, -0.009, false], [-s * 0.012, -0.002, true]]) {
+        const art = new THREE.Group(); art.position.set(mare ? 0.030 : 0.053, y, z - 0.004);
+        const d = capsula(0.0052, mare ? 0.014 : 0.020, 'x', MAT.griInchis, [mare ? 0.010 : 0.013, 0, 0]);
+        art.add(d); art.userData.mare = mare; art.userData.s = s;
+        if (mare) art.rotation.z = -s * 1.1;
+        g.add(art); degete[p].push(art);
+    }
+    return g;
+}
+
+function construiesteRobot() {
+    const parti = {};
+    const leg = id => (parti[id] = Object.assign(new THREE.Group(), { matrixAutoUpdate: false }));
+
+    // torsul: piept lat sus, talie gri, bazin, acumulator in spate
+    const t = leg('torso');
+    t.add(elipsoid(0.055, 0.086, 0.056, MAT.alb, [0.002, 0, 0.074]));
+    t.add(elipsoid(0.054, 0.066, 0.064, MAT.alb, [0.000, 0, 0.012]));
+    t.add(elipsoid(0.042, 0.050, 0.030, MAT.gri, [-0.004, 0, -0.048]));
+    t.add(cutie(0.080, 0.106, 0.046, 0.018, MAT.gri, [-0.006, 0, -0.086]));
+    t.add(cutie(0.030, 0.090, 0.100, 0.012, MAT.albastru, [-0.058, 0, 0.040]));
+    t.add(cilindru(0.016, 0.040, 'z', MAT.gri, [0, 0, 0.112]));
+    t.add(cilindru(0.016, 0.006, 'x', MAT.griInchis, [0.054, 0, 0.052]));
+    t.add(inel(0.016, 0.0024, 'x', MAT.piept, [0.0575, 0, 0.052]));
+
+    // capul: carcasa, calota albastra, masca neagra, ochi, urechi, camere
+    const h = leg('head');
+    h.add(elipsoid(0.064, 0.067, 0.058, MAT.alb, [-0.004, 0, 0.060]));
+    const calota = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, 0.95), MAT.albastru);
+    calota.geometry.rotateX(Math.PI / 2); calota.scale.set(0.0648, 0.0678, 0.0588);
+    calota.position.set(-0.004, 0, 0.060); h.add(umbre(calota));
+    h.add(elipsoid(0.019, 0.050, 0.024, MAT.fata, [0.051, 0, 0.061]));
+    for (const s of [1, -1]) {
+        h.add(inel(0.0098, 0.0022, 'x', MAT.ochi, [0.0655, s * 0.033, 0.0620]));
+        h.add(disc(0.0080, 'x', MAT.lentila, [0.0650, s * 0.033, 0.0620]));
+        h.add(cilindru(0.025, 0.014, 'y', MAT.gri, [-0.004, s * 0.064, 0.056]));
+        h.add(inel(0.0175, 0.0028, 'y', MAT.urechi, [-0.004, s * 0.0715, 0.056]));
+    }
+    h.add(disc(0.0042, 'x', MAT.lentila, [0.0638, 0, 0.0985]));     // camera de sus
+    h.add(disc(0.0042, 'x', MAT.lentila, [0.0705, 0, 0.0300]));     // camera de jos (gura)
+
+    for (const p of ['L', 'R']) {
+        const s = p === 'L' ? 1 : -1;
+        const um = leg(p + 'Shoulder');
+        um.add(elipsoid(0.029, 0.028, 0.031, MAT.albastru, [0.004, s * 0.005, 0.003]));
+        um.add(capsula(0.0215, 0.052, 'x', MAT.alb, [0.064, s * 0.003, -0.002]));
+        const cot = leg(p + 'Elbow');
+        cot.add(elipsoid(0.0195, 0.0195, 0.0195, MAT.gri, [0, 0, 0]));
+        cot.add(capsula(0.0185, 0.026, 'x', MAT.alb, [0.031, 0, 0]));
+        const inc = leg(p + 'Wrist');
+        inc.add(mana(p));
+
+        const sold = leg(p + 'Hip');
+        sold.add(elipsoid(0.028, 0.030, 0.030, MAT.gri, [0, 0, -0.004]));
+        sold.add(capsula(0.0275, 0.044, 'z', MAT.alb, [0.003, 0, -0.053]));
+        sold.add(elipsoid(0.008, 0.020, 0.032, MAT.albastru, [0.026, 0, -0.056]));
+        const gen = leg(p + 'Knee');
+        gen.add(elipsoid(0.026, 0.027, 0.024, MAT.gri, [0.004, 0, 0]));
+        gen.add(elipsoid(0.010, 0.017, 0.015, MAT.gri, [0.026, 0, -0.002]));
+        gen.add(capsula(0.025, 0.048, 'z', MAT.alb, [-0.002, 0, -0.054]));
+        const gl = leg(p + 'Ankle');
+        gl.add(elipsoid(0.022, 0.024, 0.020, MAT.gri, [0, 0, -0.006]));
+        gl.add(cutie(0.150, 0.086, 0.030, 0.013, MAT.alb, [0.024, s * 0.004, -0.027]));
+        gl.add(cutie(0.040, 0.082, 0.020, 0.009, MAT.albastru, [0.082, s * 0.004, -0.028]));
+        gl.add(cutie(0.152, 0.088, 0.008, 0.003, MAT.talpa, [0.024, s * 0.004, -0.0412]));
+    }
+    return parti;
+}
+
+// ---------- scena ----------
+let scene, camera, controls, lume, parti, cheie, umbraSol, grila;
+const stareSol = {};
+const tinta3 = new THREE.Vector3(0, 0.27, 0);
+
+// Caroiaj de 10 cm pe 4 m, mai vizibil langa robot si stins spre margini.
+function texturaPodea(culoare) {
+    const n = 1024, c = document.createElement('canvas'); c.width = c.height = n;
+    const x = c.getContext('2d');
+    x.strokeStyle = culoare; x.lineWidth = 1.2;
+    for (let i = 0; i <= 40; i++) {
+        const p = Math.round(i * n / 40) + 0.5;
+        x.globalAlpha = i % 5 === 0 ? 0.22 : 0.10;
+        x.beginPath(); x.moveTo(p, 0); x.lineTo(p, n); x.stroke();
+        x.beginPath(); x.moveTo(0, p); x.lineTo(n, p); x.stroke();
+    }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in';
+    const g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, n, n);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+}
+
+function initScena() {
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    scenaEl.prepend(renderer.domElement);
+
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(30, 1, 0.02, 40);
+    camera.position.set(0.95, 0.55, 1.35);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.08;
+    controls.minDistance = 0.45; controls.maxDistance = 5;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.target.copy(tinta3);
+    controls.autoRotateSpeed = 1.6;
+    controls.addEventListener('start', () => setRotire(false));
+
+    scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x3b4048, 1.1));
+    cheie = new THREE.DirectionalLight(0xffffff, 2.4);
+    cheie.position.set(1.1, 2.3, 1.5);
+    cheie.castShadow = true;
+    cheie.shadow.mapSize.set(2048, 2048);
+    Object.assign(cheie.shadow.camera, { left: -0.7, right: 0.7, top: 0.7, bottom: -0.7, near: 0.5, far: 6 });
+    cheie.shadow.bias = -0.0004; cheie.shadow.normalBias = 0.015; cheie.shadow.radius = 4;
+    scene.add(cheie, cheie.target);
+    const umplere = new THREE.DirectionalLight(0xbcd2ff, 0.7); umplere.position.set(-1.6, 1.0, -0.8); scene.add(umplere);
+    const contur = new THREE.DirectionalLight(0xffffff, 0.6); contur.position.set(0.2, 1.2, -2.0); scene.add(contur);
+
+    umbraSol = new THREE.Mesh(new THREE.PlaneGeometry(30, 30),
+        new THREE.ShadowMaterial({ opacity: parseFloat(css('--umbra')) || 0.35 }));
+    umbraSol.rotation.x = -Math.PI / 2; umbraSol.receiveShadow = true; scene.add(umbraSol);
+    grila = new THREE.Mesh(new THREE.PlaneGeometry(4, 4),
+        new THREE.MeshBasicMaterial({ map: texturaPodea(css('--grila') || '#ffffff'), transparent: true, depthWrite: false }));
+    grila.rotation.x = -Math.PI / 2; grila.position.y = 0.0005;
+    scene.add(grila);
+
+    // coordonatele robotului (X inainte, Y stanga, Z sus) -> Three.js (Y sus)
+    lume = new THREE.Group(); lume.matrixAutoUpdate = false;
+    lume.matrix.set(0, 1, 0, 0,   0, 0, 1, 0,   1, 0, 0, 0,   0, 0, 0, 1);
+    scene.add(lume);
+    parti = construiesteRobot();
+    for (const id in parti) lume.add(parti[id]);
+
+    window.addEventListener('resize', redimensioneaza);
+    redimensioneaza();
+}
+
+function redimensioneaza() {
+    const r = scenaEl.getBoundingClientRect();
+    renderer.setSize(r.width, r.height, false);
+    renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+    camera.aspect = r.width / Math.max(1, r.height);
+    camera.updateProjectionMatrix();
+}
+
+// ---------- camera ----------
+let rotire = false, zbor = null;
+function setRotire(v) {
+    rotire = v; if (controls) controls.autoRotate = v;
+    document.getElementById('btnRot').classList.toggle('activ', v);
+}
+function comutaRotire() { setRotire(!rotire); }
+function vedere(care) {
+    setRotire(false);
+    const d = 1.6, yaw = stareSol.yaw || 0;
+    // unghiul e fata de directia in care priveste robotul
+    const az = { fata: 0, lateral: Math.PI / 2, spate: Math.PI, sus: 0.5 }[care] + yaw;
+    const el = care === 'sus' ? 1.2 : 0.22;
+    const t = controls.target;
+    zbor = { de: camera.position.clone(), la: new THREE.Vector3(
+        t.x + d * Math.cos(el) * Math.sin(az), t.y + d * Math.sin(el), t.z + d * Math.cos(el) * Math.cos(az)), t0: performance.now() };
+}
+function recentreaza() {
+    Object.assign(stareSol, { off: [0, 0], yaw: 0, ancora: null });
+}
+
+// ---------- bucla ----------
+let unghiuri = {}, tinta = {}, culoareOchi = new THREE.Color(1, 1, 1), fps = 60, ultim = performance.now();
+const tmp = new THREE.Matrix4();
+
+function bucla(t) {
+    const dt = Math.min(0.1, (t - ultim) / 1000); ultim = t;
+    fps = fps * 0.94 + (1 / Math.max(dt, 0.001)) * 0.06;
+    const k = Math.min(1, dt * 11);
+    for (const n in tinta) {
+        const cur = typeof unghiuri[n] === 'number' ? unghiuri[n] : tinta[n];
+        unghiuri[n] = cur + (tinta[n] - cur) * k;
+    }
+
+    const cadre = N.pozitii(unghiuri);
+    const T = N.aseaza(cadre, stareSol, dt);
+    for (const id in parti) {
+        parti[id].matrix.set(...N.mul(T, cadre[id]));
+    }
+    // mana: degetele se inchid cand LHand / RHand scade
+    for (const p of ['L', 'R']) {
+        const deschis = typeof unghiuri[p + 'Hand'] === 'number' ? unghiuri[p + 'Hand'] : 0.3;
+        for (const d of degete[p]) {
+            const inchis = (1 - deschis) * 1.25;
+            if (d.userData.mare) d.rotation.z = -d.userData.s * (1.1 - inchis * 0.6);
+            else d.rotation.y = inchis;
+        }
+    }
+    MAT.ochi.emissive.lerp(culoareOchi, Math.min(1, dt * 8));
+
+    // camera urmareste robotul cand merge; lumina si umbra vin cu el
+    const torso = N.punct(T, [0, 0, 0]);
+    const tinta3D = new THREE.Vector3(torso[1], Math.max(0.12, torso[2] - 0.05), torso[0]);
+    const pas = tinta3D.clone().sub(controls.target).multiplyScalar(Math.min(1, dt * 3));
+    controls.target.add(pas); camera.position.add(pas);
+    cheie.target.position.set(tinta3D.x, 0, tinta3D.z);
+    grila.position.x = Math.round(tinta3D.x / 0.5) * 0.5; grila.position.z = Math.round(tinta3D.z / 0.5) * 0.5;
+    cheie.position.set(tinta3D.x + 1.1, 2.3, tinta3D.z + 1.5);
+
+    if (zbor) {
+        const f = Math.min(1, (t - zbor.t0) / 600), e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        camera.position.lerpVectors(zbor.de, zbor.la, e);
+        if (f >= 1) zbor = null;
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    requestAnimationFrame(bucla);
+}
+
+// ---------- date de la server ----------
+const NUME_AFISATE = ['HeadYaw', 'HeadPitch', 'LShoulderPitch', 'RShoulderPitch',
+                      'LElbowRoll', 'RElbowRoll', 'LHipPitch', 'RHipPitch',
+                      'LKneePitch', 'RKneePitch', 'LAnklePitch', 'RAnklePitch'];
+// De unde incepe cautarea echilibrului, dupa postura ceruta. Robotul real
+// se ridica din orice pozitie cand i se cere Stand, iar la Sit se lasa pe spate,
+// pe sezut. Fara indiciu, robotul simulat ar ramane culcat dupa ce a cazut.
+const SUGESTII = { Stand: 0, StandInit: 0, StandZero: 0, Crouch: 0, Rest: 0,
+                   Sit: -0.37, SitRelax: -0.37, LyingBack: -1.57, LyingBelly: 1.57 };
+
+function pastila(el, activ, textPe, textOff) {
+    el.className = 'pastila ' + (activ ? 'pe' : 'off');
+    el.textContent = activ ? textPe : textOff;
+}
+const grade = r => (r * 180 / Math.PI).toFixed(1) + '°';
+
+function actualizeaza() {
+    fetch('/api/admin/state').then(r => r.json()).then(d => {
+        if (!d.admin) {
+            document.getElementById('zonaAviz').style.display = 'block';
+            document.getElementById('aviz').textContent =
+                'Nu esti in modul dezvoltator. Deconecteaza-te si scrie "admin" in loc de IP.';
+            return;
+        }
+        tinta = d.joints || {};
+        stareSol.merge = d.merge || [0, 0, 0];
+        stareSol.sugestie = SUGESTII[d.postura_ceruta || d.postura];
+
+        document.getElementById('sPostura').textContent = d.postura;
+        document.getElementById('hPostura').textContent =
+            d.postura + (d.treaz ? ' / motoare pornite' : ' / motoare oprite');
+        document.getElementById('hFps').textContent = Math.round(fps) + ' fps';
+        pastila(document.getElementById('sTreaz'), d.treaz, 'pornite', 'oprite');
+        document.getElementById('sViata').textContent = d.viata_autonoma;
+        document.getElementById('sBat').textContent = d.baterie + '%';
+        document.getElementById('barBat').style.width = d.baterie + '%';
+
+        const c = (d.leds || [1, 1, 1]).map(v => Math.max(0, Math.min(1, v)));
+        culoareOchi.setRGB(c[0], c[1], c[2]);
+        const hex = '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+        const o = document.getElementById('ochi'); o.style.background = hex; o.style.color = hex;
+
+        document.getElementById('sComp').textContent = (d.comportament || '-').split('/').pop() || '-';
+        document.getElementById('sMel').textContent = d.melodie || '-';
+        pastila(document.getElementById('sMers'), (d.merge || []).some(v => Math.abs(v) > 0.01), 'merge', 'oprit');
+        pastila(document.getElementById('sRemote'), d.remote, 'activ', 'inactiv');
+        pastila(document.getElementById('sTrack'), d.urmarire, 'activ', 'inactiv');
+        pastila(document.getElementById('sChat'), d.chat || d.autism, 'activ', 'inactiv');
+
+        const a = d.actiune || {};
+        if (a.activa && a.durata > 0) {
+            document.getElementById('barAct').style.width = Math.min(100, a.scurs / a.durata * 100) + '%';
+            document.getElementById('sAct').textContent =
+                a.nume + '  ' + Math.round(a.scurs) + 's / ' + Math.round(a.durata) + 's';
+        } else {
+            document.getElementById('barAct').style.width = '0%';
+            document.getElementById('sAct').textContent = 'fara actiune';
+        }
+        document.getElementById('sVorbeste').textContent = d.vorbeste || '—';
+
+        document.getElementById('sPitch').textContent = grade(stareSol.pitch || 0);
+        document.getElementById('sRoll').textContent = grade(stareSol.roll || 0);
+        const sp = (stareSol.ancora || {}).tip;
+        document.getElementById('sSprijin').textContent =
+            { L: 'talpa stanga', R: 'talpa dreapta', ambele: 'ambele talpi / sezut' }[sp] || '-';
+
+        document.getElementById('listaArt').innerHTML = NUME_AFISATE.map(n =>
+            '<div class="art"><span>' + n + '</span><b>' +
+            (d.joints[n] !== undefined ? d.joints[n].toFixed(2) : '-') + '</b></div>').join('');
+    }).catch(() => {});
+}
+
+if (renderer) {
+    initScena();
+    requestAnimationFrame(bucla);
+} else {
+    document.getElementById('faraGL').style.display = 'flex';
+}
+actualizeaza();
+setInterval(actualizeaza, 150);
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+config.json
+google_key.json
+*.json.bak
+autism_profiles.json.tmp
+nao_debug.log*
+robot_history.txt
+__pycache__/
+*.pyc
+*.wav
+
+# chei si muzica: raman local / in pachetul de instalare
+*service*account*.json
+robot/audio/*.mp3
+robot/audio/*.wav
+robot/audio/*.ogg

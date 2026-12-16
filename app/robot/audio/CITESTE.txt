@@ -1,0 +1,2 @@
+Fisierele audio de aici se trimit singure pe fiecare robot (in /home/nao)
+cand rulezi installerul sau "Trimite pe robot". Nu e nevoie sa faci nimic.

@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAO Control Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=32">
+    <script>
+        // Tema se aplica inainte ca pagina sa fie desenata. Fara asta, o
+        // fereastra pe tema deschisa ar clipi negru la fiecare incarcare.
+        (function () {
+            try {
+                var a = JSON.parse(localStorage.getItem('nao_aspect') || '{}');
+                document.documentElement.setAttribute('data-theme', a.tema || 'dark');
+                document.documentElement.setAttribute('data-densitate', a.densitate || 'normal');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <style>
+        .lang-switcher { display:flex; gap:3px; background:var(--bg); border-radius:8px; padding:3px; border:1px solid var(--border); margin-right:8px; }
+        .lang-btn { background:transparent; border:none; color:var(--text-muted); font-size:0.72rem; font-weight:700; padding:4px 10px; border-radius:5px; cursor:pointer; transition:all 0.2s; letter-spacing:0.06em; font-family:inherit; }
+        .lang-btn.active { background:var(--primary); color:white; }
+        .lang-btn:hover:not(.active) { color:var(--text-main); background:var(--hover); }
+
+        .autism-shell { display:grid; grid-template-columns: 320px 1fr; gap:20px; height:calc(100vh - 90px); }
+        .profiles-list { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:15px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+        .profiles-list > * { flex-shrink:0; }
+        .profile-item { padding:12px; background:var(--card-2); border:1px solid var(--border); border-radius:6px; cursor:pointer; transition:0.2s; position:relative; }
+        .profile-item:hover { background:var(--hover); }
+        .profile-item.active { border-color:var(--primary); background:rgba(14,165,233,0.1); }
+
+        .btn-delete-prof { background:transparent; border:none; color:var(--danger); cursor:pointer; opacity:0.5; padding:4px 8px; border-radius:4px; font-size:1rem; transition:0.2s; margin-left:auto; }
+        .btn-delete-prof:hover { opacity:1; background:rgba(239, 68, 68, 0.2); transform:scale(1.1); }
+
+        .profile-form { background:var(--card-2); padding:12px; border-radius:6px; border:1px solid var(--border); margin-bottom:10px; }
+        .profile-form input { width:100%; padding:8px; margin-bottom:8px; background:var(--camp); border:1px solid var(--border); color:var(--text-main); border-radius:4px; font-size:0.85rem; }
+        .autism-eval-area { background:var(--card); border:1px solid var(--border); border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
+        .eval-header { padding:15px; border-bottom:1px solid var(--border); background:var(--card-2); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+        .eval-header > div:last-child { flex-wrap:wrap; justify-content:flex-end; }
+        .autism-chat-feed { flex:1 1 140px; min-height:110px; overflow-y:auto; padding:15px; display:flex; flex-direction:column; gap:10px; }
+        .eval-results { padding:15px 15px 0; background:var(--card-2); border-top:1px solid var(--border); display:none;
+                        flex:0 1 auto; max-height:68%; overflow-y:auto; }
+        .eval-results #btnSaveEval { position:sticky; bottom:0; margin:0 -15px; width:calc(100% + 30px); border-radius:0; padding:12px; z-index:2; }
+        .eval-results.ascuns-corp > :not(h3):not(#btnSaveEval) { display:none !important; }
+        .eval-results h3 { cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+        .eval-results h3::after { content:'▾'; color:var(--text-muted); font-size:0.9rem; }
+        .eval-results.ascuns-corp h3::after { content:'▸'; }
+        .badge-nivel { padding:4px 8px; border-radius:4px; font-weight:700; font-size:0.8rem; }
+        .bg-scazut { background:var(--success); color:white; }
+        .bg-usor { background:var(--primary); color:white; }
+        .bg-moderat { background:var(--warning); color:white; }
+        .bg-ridicat { background:var(--danger); color:white; }
+
+        .btn-pause { background:var(--warning); color:white; border:none; padding:6px 12px; border-radius:6px; font-size:0.85rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s; }
+        .btn-pause:hover { background:#d97706; }
+        .btn-reset { background:transparent; border:1px solid var(--text-muted); color:var(--text-muted); padding:6px 12px; border-radius:6px; font-size:0.85rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:5px; transition:0.2s; }
+        .btn-reset:hover { border-color:var(--text-main); color:var(--text-main); }
+
+        .fun-grid-extended { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+
+        .btn-track-overlay { background:rgba(0,0,0,0.6); color:white; border:1px solid var(--primary); padding:4px 8px; border-radius:4px; font-size:0.8rem; cursor:pointer; transition:0.2s; font-family:var(--font-stack); font-weight:600;}
+        .btn-track-overlay:hover { background:rgba(14, 165, 233, 0.4); }
+        .btn-track-overlay.active { background:rgba(14, 165, 233, 0.8); border-color:#38bdf8; }
+
+        /* Sistem Telemetrie Software */
+        .sys-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:left; margin-top:20px; }
+        .sys-item { display:flex; align-items:center; justify-content:space-between; background:var(--card-2); padding:10px 15px; border-radius:6px; border:1px solid var(--border); }
+        .sys-label { font-size:0.9rem; font-weight:500; color:var(--text-main); }
+        .sys-badge { display:inline-flex; align-items:center; gap:6px; font-size:0.75rem; font-weight:700; padding:4px 8px; border-radius:4px; text-transform:uppercase; }
+        .sys-badge.active { background:rgba(16, 185, 129, 0.2); color:var(--success); border:1px solid rgba(16, 185, 129, 0.4); }
+        .sys-badge.inactive { background:rgba(239, 68, 68, 0.2); color:var(--danger); border:1px solid rgba(239, 68, 68, 0.4); }
+        .sys-dot { width:8px; height:8px; border-radius:50%; }
+        .sys-badge.active .sys-dot { background:var(--success); box-shadow: 0 0 6px var(--success); }
+        .sys-badge.inactive .sys-dot { background:var(--danger); }
+    </style>
+</head>
+<body>
+    {% include 'setari_panou.html' %}
+
+    <div class="login-overlay" id="loginScreen">
+        <button class="buton-setari-login" onclick="deschideSetari()">
+            <span>⚙️</span><span data-i18n="login.setari">Setări</span>
+        </button>
+        <div class="login-card">
+            <h1 style="font-weight:700; margin-bottom:6px; font-size:1.5rem;">NAO Commander</h1>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin:0 0 22px;"
+               data-i18n="login.sub">Introdu adresa IP a robotului.</p>
+            <p class="login-indiciu" data-i18n="login.indiciu">Nu știi adresa? Apasă o dată butonul de pe pieptul robotului: o spune cu voce tare.</p>
+            <input type="text" id="ipInput" placeholder="192.168.1.X"
+                   autocomplete="off" spellcheck="false"
+                   onkeydown="if(event.key==='Enter') connect()"
+                   style="text-align:center; margin-bottom:16px;">
+            <div id="parolaRand" style="display:none; margin-bottom:16px;">
+                <input type="password" id="parolaInput" placeholder="Parola dezvoltator" data-i18n-ph="login.parola"
+                       autocomplete="off"
+                       onkeydown="if(event.key==='Enter') connect()"
+                       style="text-align:center;">
+            </div>
+            <button class="btn-act" id="btnConectare" onclick="connect()" data-i18n="login.conectare">Conectare</button>
+            <div id="connMsg" style="color:var(--danger); font-size:0.85rem; margin-top:15px;"></div>
+            <div id="recentBloc" style="display:none; text-align:left; margin-top:25px; border-top:1px solid var(--border); padding-top:15px;">
+                <small style="color:var(--text-muted);" data-i18n="login.recent">Folosite recent (apasă ca să completezi):</small>
+                <div id="historyList" style="margin-top:10px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="logo">NAO <span>Commander</span></div>
+        <div class="nav-item active" onclick="setTab('dash', event)"><span>🎮</span> <span data-i18n="nav.control">Control</span></div>
+        <div class="nav-item" onclick="setTab('event', event)"><span>✨</span> <span data-i18n="nav.fun">Fun &amp; Show</span></div>
+        <div class="nav-item" onclick="setTab('tele', event)"><span>📊</span> <span data-i18n="nav.tele">Telemetrie</span></div>
+        <div class="nav-item" onclick="setTab('chat', event)"><span>💬</span> <span data-i18n="nav.chat">Comunicare</span></div>
+        <div class="nav-item" onclick="setTab('autism', event)"><span>🧠</span> <span data-i18n="nav.autism">Evaluare Autism</span></div>
+        <div class="nav-item" onclick="setTab('sesiuni', event)"><span>📹</span> <span data-i18n="nav.sesiuni">Sesiuni</span></div>
+        <div class="nav-item" onclick="setTab('adv', event)"><span>🔧</span> <span data-i18n="nav.sistem">Sistem</span></div>
+        <div class="nav-item" onclick="deschideSetari()"><span>⚙️</span> <span data-i18n="nav.setari">Setări</span></div>
+
+        <div class="status-box">
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:0.85rem;">
+                <span style="color:var(--text-muted)" data-i18n="nav.baterie">Baterie</span> <span id="batVal" style="color:var(--text-main)">--%</span>
+            </div>
+            <div class="bat-track"><div id="batFill" class="bat-fill"></div></div>
+            <div id="chargeState" style="font-size:0.8rem; text-align:right; color:var(--text-muted);"></div>
+            <button class="disconnect-btn" onclick="disconnect()" data-i18n="nav.deconectare">Deconectare</button>
+        </div>
+    </div>
+
+    <div class="main active" id="dash">
+        <div>
+            <div class="card" style="padding:0; overflow:hidden; border:none; background:transparent;">
+                <div class="cam-container">
+                    <div class="overlay" style="z-index:10; position:absolute; top:15px; left:15px; display:flex; gap:15px; align-items:center;">
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span style="width:8px; height:8px; background:var(--danger); border-radius:50%; animation: blink 1s infinite;"></span>
+                            LIVE
+                        </div>
+                        <button id="btnFaceTrack" class="btn-track-overlay" onclick="toggleTracking()" data-i18n="dash.facetrack">🎯 Urmărire față: oprită</button>
+                    </div>
+                    <div class="orientation-widget" title="Direcția capului" data-i18n-titlu="dash.t.cap">
+                        <div class="robot-body"></div>
+                        <div id="headNeedle" class="robot-head"></div>
+                    </div>
+                    <div style="position:absolute; top:50%; left:50%; width:6px; height:6px; background:rgba(255,255,255,0.8); transform:translate(-50%,-50%); border-radius:50%;"></div>
+                    <div class="trajectory-view"><div class="trajectory-plane"><div class="track-path" id="trackPath"></div></div></div>
+                    <div class="switch-cam-btn" onclick="switchCamera()" title="Schimbă camera (sus / jos)" data-i18n-titlu="dash.t.cam">↻</div>
+                    <img id="camImg" style="width:100%; height:100%; object-fit:cover;" src="" alt="NO SIGNAL">
+                    <video id="camWebcam" class="cam-webcam" muted playsinline style="display:none"></video>
+                    <div class="cam-dev" id="camDev" style="display:none">
+                        <div class="cam-dev-card">
+                            <div class="cam-dev-icon">🤖</div>
+                            <b data-i18n="cam.dev.titlu">Robot simulat</b>
+                            <span data-i18n="cam.dev.text">Robotul simulat nu are cameră. Poți folosi camera acestui calculator în locul ei, de exemplu ca să încerci urmărirea feței sau înregistrarea.</span>
+                            <div class="cam-dev-act">
+                                <button class="btn-act" onclick="pornesteWebcamDev()" data-i18n="cam.dev.porneste">📷 Folosește camera laptopului</button>
+                                <button class="btn-act sec" onclick="deschideRandare3D()" data-i18n="cam.dev.3d">Randare 3D</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="cam-eticheta" id="camEticheta" style="display:none"><span data-i18n="cam.dev.eticheta">WEBCAM · MOD DEZVOLTATOR</span><button class="cam-opreste" onclick="opresteWebcamDev()" data-i18n="cam.dev.opreste" title="Oprește camera laptopului">■ Oprește camera</button></div>
+                    <div class="hud-overlay">
+                        <div title="Distanța până la cel mai apropiat obstacol, în stânga" data-i18n-titlu="dash.t.st"><div class="dist-text" id="valL">-- m</div><div class="park-zone" id="zoneL"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div></div>
+                        <div title="Distanța până la cel mai apropiat obstacol, în dreapta" data-i18n-titlu="dash.t.dr"><div class="dist-text" id="valR">-- m</div><div class="park-zone" id="zoneR" style="flex-direction:row-reverse;"><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div><div class="park-bar"></div></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h2 data-i18n="dash.deplasare">Control Deplasare</h2>
+                <p class="indiciu-card" id="indiciuDeplasare" data-i18n="dash.deplasare.indiciu">Apasă întâi <b>Activează deplasarea</b> (dreapta), apoi ține apăsat: W înainte, S înapoi, A și D rotire. Merge și de la tastatură.</p>
+                <div class="d-pad">
+                    <div></div><button id="btn-w">W</button><div></div>
+                    <button id="btn-a">A</button><button id="btn-s">S</button><button id="btn-d">D</button>
+                </div>
+            </div>
+        </div>
+        <div>
+            <div class="card">
+                <h2 data-i18n="dash.setari">Setări</h2>
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                    <label data-i18n="dash.viteza">Viteză</label><span id="lblSpeed" style="color:var(--primary); font-weight:600;">50%</span>
+                </div>
+                <input type="range" min="10" max="100" value="50" oninput="updateSpeed(this.value)">
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;"><label data-i18n="dash.volum">Volum</label></div>
+                <input type="range" id="volInput" min="0" max="100" value="60" onchange="setCfg('vol', this.value)">
+                <hr style="border:0; border-top:1px solid var(--border); margin:20px 0;">
+                <button id="btnRemote" class="btn-act btn-remote-off" onclick="toggleRemote()" data-i18n="dash.remote">🚶 Activează deplasarea</button>
+            </div>
+            <div class="card">
+                <h2 data-i18n="dash.postura">Comenzi Postură</h2>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button class="btn-act sec" onclick="act('stand')" data-i18n="dash.ridica">Ridică</button>
+                    <button class="btn-act sec" onclick="act('sit')" data-i18n="dash.aseaza">Așează</button>
+                </div>
+                <button class="btn-act danger" style="margin-top:10px;" onclick="inchideRobotul()" data-i18n="dash.oprire">⏻ Închide robotul</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main full-col" id="event">
+        <div class="fun-dashboard">
+            <div class="tickle-card">
+                <div class="tickle-info">
+                    <h2 data-i18n="fun.gadilat">👋 Senzor Gâdilat</h2>
+                    <small style="color:var(--text-muted)" data-i18n="fun.gadilat.desc">Activează reacțiile la atingerea capului.</small>
+                </div>
+                <button id="btnTickle" class="btn-tickle-toggle" onclick="toggleTickle()">OFF</button>
+            </div>
+
+            <div class="fun-grid-extended">
+                <div class="fun-col-card">
+                    <h2 style="border-color:var(--warning);" data-i18n="fun.show">🎭 Show Principal</h2>
+                    <button class="btn-act event-btn-main" onclick="act('dance_show')"><span data-i18n="fun.dans">🎵 Dans + Muzică</span><small style="display:block; font-weight:400;" data-i18n="fun.dans.sub">Standard Show</small></button>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #f59e0b, #d97706); color:white; border:none;" onclick="act('dance_complex')" data-i18n="fun.dans_complex">✨ Dans Complex</button>
+                    <button class="btn-act sec" onclick="act('wave')" data-i18n="fun.salut">Salut</button>
+                </div>
+
+                <div class="fun-col-card">
+                    <h2 style="border-color:#8b5cf6;" data-i18n="fun.artist">🎸 Artist &amp; Muzică</h2>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #7c3aed, #8b5cf6); color:white; border:none;" onclick="act('sax')" data-i18n="fun.sax">🎷 Cântă la Saxofon</button>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #db2777, #ec4899); color:white; border:none;" onclick="act('guitar')" data-i18n="fun.chitara">🎸 Cântă la Chitară</button>
+                    <button class="btn-act sec" style="border:1px dashed var(--guide); color:var(--guide);" onclick="act('disco')" data-i18n="fun.disco">✨ Disco Eyes</button>
+                </div>
+
+                <div class="fun-col-card">
+                    <h2 style="border-color:#3b82f6;" data-i18n="fun.social">🤝 Social &amp; Copii</h2>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #10b981, #059669); color:white; border:none; padding:15px;" onclick="act('handshake')" data-i18n="fun.mana">🤝 Dă mâna cu NAO</button>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #3b82f6, #2563eb); color:white; border:none; padding:15px;" onclick="act('dance_kids')" data-i18n="fun.copii">🤡 Dans Amuzant (Copii)</button>
+                    <button class="btn-act sec" onclick="act('selfie')" data-i18n="fun.selfie">📸 Pose Selfie</button>
+                </div>
+
+                <div class="fun-col-card">
+                    <h2 style="border-color:var(--success);" data-i18n="fun.sport">🏋️ Sport &amp; Mișcare</h2>
+                    <button class="btn-act sec" style="background:linear-gradient(90deg, #ea580c, #f97316); color:white; border:none;" onclick="act('squats')" data-i18n="fun.genoflexiuni">🏋️ 10 Genoflexiuni (Echilibrat)</button>
+                    <button class="btn-act sec" onclick="act('taichi')" data-i18n="fun.taichi">🧘 Tai Chi Slow</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB TELEMETRIE -->
+    <div class="main full-col" id="tele">
+        <div class="card" style="max-width:800px; margin:0 auto; text-align:center;">
+            <h2 data-i18n="tele.hardware">Stare Hardware</h2>
+            <p class="indiciu-card" data-i18n="tele.indiciu">Cifrele de pe robot sunt temperaturile motoarelor. Verde = normal, galben = cald, roșu = fierbinte: lasă robotul să se odihnească.</p>
+            <div id="warnBox" style="background:rgba(239,68,68,0.12); color:var(--danger); padding:15px; border-radius:6px; margin-bottom:25px; display:none; text-align:left; font-size:0.9rem;"></div>
+            <div class="diag-container">
+                <img src="{{ url_for('static', filename='nao_full.png') }}" class="diag-img" alt="Diagrama Robot">
+                <div id="t_Head" class="temp-badge">--°C</div>
+                <div id="t_LShoulder" class="temp-badge">--</div> <div id="t_RShoulder" class="temp-badge">--</div>
+                <div id="t_LElbow" class="temp-badge">--</div> <div id="t_RElbow" class="temp-badge">--</div>
+                <div id="t_LHip" class="temp-badge">--</div> <div id="t_RHip" class="temp-badge">--</div>
+                <div id="t_LKnee" class="temp-badge">--</div> <div id="t_RKnee" class="temp-badge">--</div>
+                <div id="t_LAnkle" class="temp-badge">--</div> <div id="t_RAnkle" class="temp-badge">--</div>
+            </div>
+
+            <div style="margin-top:30px; padding:20px; background:var(--card-2); border-radius:8px; display:inline-block; margin-bottom:20px;">
+                <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:5px;" data-i18n="tele.consum">CURENT CONSUMAT</div>
+                <div id="valCurrent" style="font-size:1.8rem; font-weight:700; color:var(--primary);">-- A</div>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:20px;">
+                <h2 data-i18n="tele.software">Stare Sisteme Software</h2>
+                <div class="sys-grid">
+                    <div class="sys-item">
+                        <span class="sys-label" data-i18n="tele.life">Viață autonomă (Autonomous Life)</span>
+                        <div class="sys-badge inactive" id="sys-life"><div class="sys-dot"></div><span>Oprit</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label" data-i18n="tele.face">Urmărire față</span>
+                        <div class="sys-badge inactive" id="sys-face"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label" data-i18n="tele.voce">Voce Nativă (Dezactivată forțat)</span>
+                        <div class="sys-badge active" id="sys-native" style="background:rgba(239, 68, 68, 0.2); color:var(--danger); border-color:rgba(239, 68, 68, 0.4);"><div class="sys-dot" style="background:var(--danger); box-shadow:none;"></div><span data-i18n="tele.oprita">Oprită</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label" data-i18n="tele.tickle">Senzor Gâdilat (Tickle)</span>
+                        <div class="sys-badge inactive" id="sys-tickle"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label" data-i18n="tele.gemini">Asistent Gemini (Comunicare)</span>
+                        <div class="sys-badge inactive" id="sys-gemini"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                    <div class="sys-item">
+                        <span class="sys-label" data-i18n="tele.autism">Sesiune Evaluare Autism</span>
+                        <div class="sys-badge inactive" id="sys-autism"><div class="sys-dot"></div><span>Inactiv</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main full-col" id="chat">
+        <div id="chatGrid" style="display:grid; grid-template-columns:1fr 300px; gap:20px; height:calc(100vh - 90px);">
+            <div class="chat-panel">
+                <div class="nao-status-bar" id="naoStatusBar">
+                    <div class="nao-status-left">
+                        <div class="nao-avatar-sm">🤖</div>
+                        <div><div class="nao-status-name">NAO</div><div class="nao-status-state" id="naoStateLabel">Inactiv</div></div>
+                    </div>
+                    <div class="nao-status-right">
+                        <div class="state-indicator" id="stateIndicator">
+                            <div class="state-dot" id="stateDot"></div>
+                            <div class="waveform-bars" id="waveformBars"><span></span><span></span><span></span><span></span><span></span></div>
+                        </div>
+                        <div class="lang-switcher" id="langSwitcher">
+                            <button class="lang-btn active" id="langRO" onclick="setLanguage('RO')">RO</button>
+                            <button class="lang-btn" id="langEN" onclick="setLanguage('EN')">EN</button>
+                        </div>
+                        <button class="chat-ctrl-btn start" id="btnChatStart" onclick="startNaoChat()" data-i18n="chat.start">▶ Start</button>
+                        <button class="chat-ctrl-btn stop"  id="btnChatStop"  onclick="stopNaoChat()" style="display:none" data-i18n="chat.stop">■ Stop</button>
+                    </div>
+                </div>
+                <div class="chat-feed" id="chatFeed">
+                    <div class="chat-empty" id="chatEmpty">
+                        <div class="chat-empty-icon">🤖</div>
+                        <div data-i18n="chat.gol">Apasă <strong>Start</strong> și vorbește cu NAO</div>
+                        <small data-i18n="chat.gol.sub">Robotul ascultă automat când termini de vorbit</small>
+                    </div>
+                </div>
+                <div id="adminBar" style="display:none; align-items:center; gap:10px; padding:10px 14px;
+                     background:rgba(14,165,233,0.10); border-top:1px solid rgba(14,165,233,0.3);
+                     border-bottom:1px solid rgba(14,165,233,0.3); font-size:0.82rem;">
+                    <strong style="color:var(--primary);" data-i18n="chat.admin">MOD DEZVOLTATOR</strong>
+                    <span style="color:var(--text-muted);" data-i18n="chat.admin.desc">robot simulat &middot; scrii în loc să vorbești</span>
+                    <button class="btn-act sec" style="margin-left:auto; padding:5px 12px; font-size:0.8rem;"
+                            onclick="deschideRandare3D()" data-i18n="chat.randare">Randare 3D</button>
+                </div>
+                <div id="adminCheieAviz" style="display:none; margin:10px 14px; padding:9px 12px;
+                     background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35);
+                     border-radius:6px; color:var(--warning); font-size:0.78rem; line-height:1.5;">
+                    <span data-i18n="chat.aviz_cheie">Cheia Gemini lipsește, deci NAO nu poate răspunde.
+                    Adaug-o în Setări → Chei și acces.</span>
+                    <button class="btn-mic" style="margin-left:6px;" onclick="deschideSetari('s-chei')"
+                            data-i18n="set.nav.chei">Chei și acces</button>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="ttsMsg" placeholder="Scrie un mesaj pentru NAO..." data-i18n-ph="chat.scrie" onkeydown="if(event.key==='Enter') say()">
+                    <button class="btn-send" onclick="say()" data-i18n="chat.trimite">Trimite</button>
+                </div>
+            </div>
+            <div class="chat-sidebar-panel">
+                <div class="chat-info-card" id="chatStateCard">
+                    <div class="cic-label" data-i18n="chat.stare_curenta">STARE CURENTĂ</div>
+                    <div class="cic-state" id="cicState" data-i18n="chat.asteptare">În așteptare</div>
+                    <div class="cic-desc" id="cicDesc" data-i18n="chat.stare.desc">Serverul de voce nu este activ</div>
+                    <div class="cic-led-row">
+                        <div class="cic-led" id="ledListening"><div class="led-dot blue"></div><span data-i18n="chat.asculta">Ascultă</span></div>
+                        <div class="cic-led" id="ledProcessing"><div class="led-dot purple"></div><span data-i18n="chat.proceseaza">Procesează</span></div>
+                        <div class="cic-led" id="ledSpeaking"><div class="led-dot green"></div><span data-i18n="chat.vorbeste">Vorbește</span></div>
+                    </div>
+                </div>
+                <div class="chat-info-card">
+                    <div class="cic-label" data-i18n="chat.sesiune">SESIUNE</div>
+                    <div class="chat-stats">
+                        <div class="chat-stat"><div class="stat-val" id="statMsgs">0</div><div class="stat-lbl" data-i18n="chat.mesaje">mesaje</div></div>
+                        <div class="chat-stat"><div class="stat-val" id="statDur">0:00</div><div class="stat-lbl" data-i18n="chat.durata">durată</div></div>
+                    </div>
+                </div>
+                <div class="chat-info-card">
+                    <div class="cic-label" data-i18n="chat.salvare">💾 SALVARE CONVERSAȚIE</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;" data-i18n="chat.salvare.desc">Asociază și salvează transcrierea în profilul unui pacient.</div>
+                    <select id="chatProfileSelect" onchange="selectedChatProfileId=this.value?parseInt(this.value):null;"
+                        style="width:100%; padding:6px 8px; background:var(--camp); border:1px solid var(--border); color:var(--text-main); border-radius:6px; font-size:0.82rem; margin-bottom:8px;">
+                        <option value="" data-i18n="chat.alege_profil">— Selectează profil —</option>
+                    </select>
+                    <button id="btnSaveChatLog" onclick="saveChatLog()" style="display:none; width:100%; padding:7px; background:var(--success); color:white; border:none; border-radius:6px; cursor:pointer; font-size:0.82rem; font-weight:600;" data-i18n="chat.salveaza_conv">💾 Salvează conversația</button>
+                </div>
+                <div class="chat-info-card">
+                    <div class="cic-label" data-i18n="chat.microfon">SENSIBILITATE MICROFON</div>
+                    <div style="display:flex; justify-content:space-between; margin:10px 0 4px; font-size:0.8rem;">
+                        <span style="color:var(--text-muted)" data-i18n="chat.prag" data-i18n-titlu="chat.prag.t" title="Cât de tare trebuie să vorbești ca robotul să te audă. Mai mic = aude și vocile încete, dar și zgomotul.">Prag de sunet</span><span id="threshVal" style="color:var(--primary); font-weight:600;">130</span>
+                    </div>
+                    <input type="range" min="30" max="800" value="130" step="10" id="threshSlider" oninput="updateThreshold(this.value)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main full-col" id="autism">
+        <div class="autism-shell">
+            <div class="profiles-list">
+                <h3 style="margin:0 0 10px; font-size:1rem;" data-i18n="aut.subiecti">👩‍⚕️ Subiecți Evaluare</h3>
+                <div class="profile-form">
+                    <input type="text" id="profNume" placeholder="Nume (ex: Popescu)" data-i18n-ph="aut.nume">
+                    <input type="text" id="profPrenume" placeholder="Prenume (ex: Andrei)" data-i18n-ph="aut.prenume">
+                    <input type="number" id="profVarsta" placeholder="Vârsta" data-i18n-ph="aut.varsta">
+                    <button class="btn-act" style="padding:6px; margin:0; font-size:0.8rem;" onclick="addProfile()" data-i18n="aut.adauga">+ Adaugă Profil</button>
+                </div>
+                <div id="profilesContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+                <div class="aut-cam" id="autCam" style="display:none">
+                    <div class="aut-cam-antet"><b data-i18n="aut.cam">📷 Camera laptopului</b>
+                        <span class="aut-cam-rec" id="autCamRec" style="display:none">● REC</span></div>
+                    <div class="aut-cam-vid">
+                        <video id="autCamVideo" muted playsinline></video>
+                        <div class="aut-cam-gol" id="autCamGol" data-i18n="aut.cam.oprita">Camera e oprită</div>
+                    </div>
+                    <button class="btn-act sec" id="autCamBtn" onclick="CameraDev.comuta()" data-i18n="aut.cam.porneste">Pornește camera</button>
+                </div>
+            </div>
+
+            <div class="autism-eval-area">
+                <div class="eval-header">
+                    <div>
+                        <h2 style="margin:0; border:none; padding:0; font-size:1.1rem; color:var(--primary);" data-i18n="aut.sesiune">Sesiune Evaluare</h2>
+                        <small style="color:var(--text-muted);" id="lblSelectedProfile" data-i18n="aut.niciun_profil">Niciun profil selectat</small>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <span id="autismProgress" style="font-size:0.85rem; font-weight:600; color:var(--text-muted); margin-right:5px;" data-i18n="aut.progres">0 / 10 întrebări</span>
+
+                        <label class="rec-toggle" id="recToggle" style="display:none;"
+                               title="Filmează sesiunea cu camera acestui calculator, pentru analiza contactului vizual">
+                            <input type="checkbox" id="recWebcam" checked><span data-i18n="aut.rec">📹 Înregistrează</span>
+                        </label>
+                        <button class="btn-reset" id="btnEvalReset" style="display:none;" onclick="resetEvaluareUI()" data-i18n="aut.reset">🔄 Golește ecranul</button>
+                        <button class="btn-pause" id="btnEvalPause" style="display:none;" onclick="togglePauseEvaluare()" data-i18n="aut.pauza">⏸ Pauză</button>
+                        <button class="chat-ctrl-btn stop" id="btnEvalStop" style="display:none;" onclick="stopEvaluare()" data-i18n="aut.opreste">■ Oprește</button>
+                        <button class="chat-ctrl-btn start" id="btnEvalStart" onclick="startEvaluare()" data-i18n="aut.start">▶ Pornește evaluarea</button>
+                    </div>
+                </div>
+
+                <div class="cal-bara" id="calBara">
+                    <div class="cal-rand">
+                        <b class="cal-titlu">🎯 <span data-i18n="cal.titlu">Calibrare</span></b>
+                        <select id="calProtocol" class="cal-select" title="Protocolul de calibrare"></select>
+                        <select id="calCamera" class="cal-select" title="Cine filmează calibrarea">
+                            <option value="robot" data-i18n="cal.cam.robot">Camera robotului</option>
+                            <option value="webcam" data-i18n="cal.cam.laptop">Camera laptopului</option>
+                        </select>
+                        <label class="cal-bifa" title="La fiecare evaluare, robotul începe cu calibrarea scurtă. O poți debifa ca s-o sari.">
+                            <input type="checkbox" id="calInainte"> <span data-i18n="cal.inainte">Calibrare înainte de evaluare</span></label>
+                        <span class="cal-spatiu"></span>
+                        <button class="btn-mic" onclick="Calibrare.ecranLocal()" data-i18n="cal.ecran">🖥 Ecran elev</button>
+                        <button class="btn-mic" onclick="Calibrare.tableta()" data-i18n="cal.tableta">📱 Tabletă</button>
+                        <button class="btn-mic" onclick="Calibrare.fisa()" data-i18n="cal.fisa">📝 Fișa</button>
+                        <button class="btn-mic cal-start" id="calStart" onclick="Calibrare.porneste(false)" data-i18n="cal.doar">▶ Doar calibrarea</button>
+                        <button class="btn-mic cal-stop" id="calStop" onclick="Calibrare.opreste()" style="display:none" data-i18n="cal.opreste">■ Oprește</button>
+                    </div>
+                    <div class="cal-info" id="calInfo"></div>
+                    <div class="cal-progres" id="calProgres" style="display:none"><i id="calProgresBara"></i></div>
+                </div>
+
+                <div class="autism-chat-feed" id="autismChatFeed">
+                    <div class="chat-empty">
+                        <div class="chat-empty-icon">🧠</div>
+                        <div data-i18n="aut.gol">Alege un copil din stânga și apasă <strong>Pornește evaluarea</strong></div>
+                        <small data-i18n="aut.gol.sub">NAO va conduce conversația și va adresa întrebările automat.</small>
+                    </div>
+                </div>
+
+                <div class="aut-raspuns" id="autRaspuns" style="display:none">
+                    <input type="text" id="autRaspunsText" autocomplete="off" disabled
+                           placeholder="Pornește evaluarea, apoi răspunde aici în locul copilului..." data-i18n-ph="aut.raspuns.ph"
+                           onkeydown="if(event.key==='Enter') trimiteRaspunsAutism()">
+                    <button class="btn-send" id="autRaspunsBtn" onclick="trimiteRaspunsAutism()" disabled data-i18n="chat.trimite">Trimite</button>
+                </div>
+
+                <div class="eval-results" id="evalResultsPanel">
+                    <h3 style="margin:0 0 15px; font-size:1rem; border-bottom:1px solid var(--border); padding-bottom:10px;" data-i18n="aut.rezultat" onclick="this.parentElement.classList.toggle('ascuns-corp')" title="Restrânge / extinde">📊 Rezultat Analiză Gemini</h3>
+                    <div id="evalHistory" style="display:none; margin-bottom:15px;">
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;" data-i18n="aut.istoric">ISTORIC EVALUĂRI (apasă pentru detalii)</div>
+                        <div id="evalHistoryList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                        <div style="background:var(--card-2); padding:15px; border-radius:8px; border:1px solid var(--border);">
+                            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;" data-i18n="aut.scor">SCOR TOTAL</div>
+                            <div style="font-size:1.8rem; font-weight:700; color:var(--text-main);"><span id="resScor">0</span><span style="font-size:1rem; color:var(--text-muted);" id="resMax">/30</span></div>
+                        </div>
+                        <div style="background:var(--card-2); padding:15px; border-radius:8px; border:1px solid var(--border);">
+                            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;" data-i18n="aut.nivel">NIVEL ESTIMAT</div>
+                            <div style="font-size:1.4rem; font-weight:700; text-transform:uppercase;" id="resNivel">--</div>
+                        </div>
+                    </div>
+                    <div class="res-contact" id="resContact" style="display:none;"></div>
+                    <div style="background:var(--card-2); padding:15px; border-radius:8px; border:1px solid var(--border); margin-bottom:15px;">
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;" data-i18n="aut.observatii">OBSERVAȚII</div>
+                        <ul id="resObs" style="margin:0; padding-left:20px; font-size:0.85rem; color:var(--text-main); line-height:1.5;"></ul>
+                    </div>
+                    <button class="btn-act" id="btnSaveEval" onclick="saveEvaluare()" data-i18n="aut.salveaza">💾 Salvează în Fișa Profilului</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main full-col" id="sesiuni">
+        <div class="ses">
+            <aside class="ses-col">
+                <div class="ses-col-antet">
+                    <h2 data-i18n="ses.titlu">Sesiuni înregistrate</h2>
+                    <button class="btn-mic" id="sesToate" onclick="Sesiuni.reproceseazaToate()" data-i18n="ses.toate">↻ Reprocesează toate</button>
+                    <button class="btn-mic" onclick="Sesiuni.deschideImport()" data-i18n="ses.import">⬆ Importă</button>
+                </div>
+                <div id="sesMotor" class="ses-motor" style="display:none"></div>
+                <div class="ses-lista" id="sesLista"></div>
+                <div class="ses-spatiu">
+                    <span id="sesSpatiu">—</span>
+                    <button class="ses-link" onclick="Sesiuni.curata()" data-i18n="ses.curata">Șterge mai vechi de 30 de zile</button>
+                </div>
+            </aside>
+            <section class="ses-detaliu" id="sesDetaliu"></section>
+        </div>
+
+        <div class="ses-modal" id="sesImport" style="display:none" onclick="if(event.target===this) Sesiuni.inchideImport()">
+            <div class="ses-modal-card">
+                <h3 data-i18n="ses.import.titlu">Importă o înregistrare</h3>
+                <p class="ses-modal-sub" data-i18n="ses.import.sub">Un video filmat cu telefonul sau cu robotul. Jurnalul de evenimente (session_..._events.json, de pe robot) e opțional: fără el, analiza se face pe tot video-ul.</p>
+                <label class="ses-camp"><span data-i18n="ses.import.video">Video</span>
+                    <input type="file" id="impVideo" accept="video/*,.mkv"></label>
+                <label class="ses-camp"><span data-i18n="ses.import.jurnal">Jurnal de evenimente (opțional)</span>
+                    <input type="file" id="impJurnal" accept=".json,application/json"></label>
+                <div class="ses-doua">
+                    <label class="ses-camp"><span data-i18n="ses.import.profil">Subiect</span>
+                        <input type="text" id="impProfil" placeholder="Nume Prenume"></label>
+                    <label class="ses-camp"><span data-i18n="ses.import.t0">T0 în video (s)</span>
+                        <input type="number" id="impT0" step="0.01" placeholder="automat (bip)"></label>
+                </div>
+                <div class="ses-bara-inc" id="impProgres" style="display:none"><i></i></div>
+                <div class="ses-modal-act">
+                    <button class="btn-mic" onclick="Sesiuni.inchideImport()" data-i18n="ses.renunta">Renunță</button>
+                    <button class="btn-act" style="width:auto;margin:0;padding:9px 18px" onclick="Sesiuni.importa()" data-i18n="ses.import.trimite">Importă și procesează</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="rec-widget" id="recWidget" style="display:none">
+        <video id="recPreview" muted playsinline></video>
+        <div class="rec-info">
+            <div><span class="rec-dot"></span><b>REC</b> <span id="recTimp">0:00</span></div>
+            <small id="recEv">—</small>
+        </div>
+        <button onclick="Inregistrare.opreste()" data-i18n="rec.stop">■ Oprește</button>
+    </div>
+
+    <div class="main full-col" id="adv">
+        <div class="sis">
+            <div class="sis-antet">
+                <div>
+                    <h1 class="sis-titlu" data-i18n="sis.titlu">Sistem</h1>
+                    <div class="sis-sub" id="sisSub">—</div>
+                </div>
+                <div class="sis-antet-dreapta">
+                    <span class="sis-mod" id="sisMod"></span>
+                    <button class="btn-mic" onclick="sistemReincarca()" data-i18n="sis.refresh">Reîncarcă</button>
+                </div>
+            </div>
+
+            <div class="sis-kpi">
+                <div class="kpi"><div class="kpi-et" data-i18n="sis.baterie">Baterie</div>
+                    <div class="kpi-val"><span id="kBat">—</span><small>%</small></div>
+                    <div class="kpi-bara"><i id="kBatBar"></i></div>
+                    <div class="kpi-det" id="kBatDet">—</div></div>
+                <div class="kpi"><div class="kpi-et" data-i18n="sis.cpu">Procesor</div>
+                    <div class="kpi-val"><span id="kCpu">—</span><small>%</small></div>
+                    <div class="kpi-bara"><i id="kCpuBar"></i></div>
+                    <div class="kpi-det" id="kCpuDet">—</div></div>
+                <div class="kpi"><div class="kpi-et" data-i18n="sis.ram">Memorie</div>
+                    <div class="kpi-val"><span id="kRam">—</span><small>%</small></div>
+                    <div class="kpi-bara"><i id="kRamBar"></i></div>
+                    <div class="kpi-det" id="kRamDet">—</div></div>
+                <div class="kpi"><div class="kpi-et" data-i18n="sis.retea">Rețea Wi-Fi</div>
+                    <div class="kpi-val"><span id="kWifi">—</span><small>%</small></div>
+                    <div class="kpi-bara"><i id="kWifiBar"></i></div>
+                    <div class="kpi-det" id="kWifiDet">—</div></div>
+            </div>
+
+            <div class="sis-grila">
+                <div class="card sis-card">
+                    <h2 data-i18n="sis.robot">Robot</h2>
+                    <dl class="sis-dl" id="sisRobot"></dl>
+                </div>
+                <div class="card sis-card">
+                    <h2 data-i18n="sis.servicii">Servicii</h2>
+                    <div class="sis-servicii" id="sisServicii"></div>
+                </div>
+            </div>
+
+            <div class="card sis-card">
+                <div class="sis-card-antet">
+                    <h2 data-i18n="sis.behaviors">Comportamente instalate</h2>
+                    <div class="sis-cautare">
+                        <input type="text" id="behCauta" placeholder="Caută..." data-i18n-ph="sis.cauta"
+                               oninput="randeazaComportamente()" autocomplete="off" spellcheck="false">
+                    </div>
+                </div>
+                <div class="sis-chips" id="behChips"></div>
+                <div class="beh-list" id="behList"></div>
+            </div>
+
+            <div class="sis-grila">
+                <div class="card sis-card">
+                    <h2 data-i18n="sis.control">Control rapid</h2>
+                    <div class="sis-control">
+                        <button class="btn-act sec" onclick="sistemActiune('trezeste')" data-i18n="sis.trezeste">Trezește motoarele</button>
+                        <button class="btn-act sec" onclick="sistemActiune('repaus')" data-i18n="sis.repaus">Repaus</button>
+                    </div>
+                    <label class="sis-et" data-i18n="sis.viata">Autonomous Life</label>
+                    <div class="sis-segment" id="sisViata">
+                        <button data-v="disabled" onclick="sistemActiune('viata','disabled')">disabled</button>
+                        <button data-v="solitary" onclick="sistemActiune('viata','solitary')">solitary</button>
+                        <button data-v="interactive" onclick="sistemActiune('viata','interactive')">interactive</button>
+                        <button data-v="safeguard" onclick="sistemActiune('viata','safeguard')">safeguard</button>
+                    </div>
+                </div>
+                <div class="card sis-card">
+                    <h2 data-i18n="sis.calde">Cele mai calde articulații</h2>
+                    <div id="sisCalde" class="sis-calde"></div>
+                </div>
+            </div>
+
+            <div class="card sis-card">
+                <div class="sis-card-antet">
+                    <h2 data-i18n="sis.jurnal">Jurnal aplicație</h2>
+                    <div class="sis-filtre" id="jurnalFiltre">
+                        <button class="activ" data-n="toate" onclick="filtruJurnal('toate')" data-i18n="sis.toate">Toate</button>
+                        <button data-n="WARNING" onclick="filtruJurnal('WARNING')" data-i18n="sis.avert">Avertismente</button>
+                        <button data-n="ERROR" onclick="filtruJurnal('ERROR')" data-i18n="sis.erori">Erori</button>
+                    </div>
+                </div>
+                <pre class="sis-jurnal" id="sisJurnal">—</pre>
+            </div>
+        </div>
+    </div>
+
+    <div id="actionPopup" class="action-popup">
+        <div class="ap-icon">🤖</div>
+        <div class="ap-content">
+            <div class="ap-header"><span id="apTitle" data-i18n="ap.actiune">Acțiune...</span><span id="apTime">00:00</span></div>
+            <div class="ap-progress-bg"><div id="apBar" class="ap-progress-fill"></div></div>
+        </div>
+        <button class="ap-stop-btn" onclick="stopAction()">⏹ STOP</button>
+    </div>
+
+    <div class="ses-modal" id="calTableta" style="display:none" onclick="if(event.target===this) Calibrare.inchideTableta()">
+        <div class="ses-modal-card cal-tableta-card">
+            <h3 data-i18n="cal.tab.titlu">Conectează tableta</h3>
+            <p class="ses-modal-sub" data-i18n="cal.tab.sub">Tableta trebuie să fie în aceeași rețea Wi-Fi cu laptopul. Scanează codul sau scrie adresa în browserul tabletei. Pe tabletă se văd doar ecranul pentru elev și fișa de evaluare.</p>
+            <div class="cal-qr" id="calQr"></div>
+            <div class="cal-adresa"><span data-i18n="cal.tab.adresa">Adresa</span> <b id="calUrl">—</b></div>
+            <div class="cal-adresa"><span data-i18n="cal.tab.cod">Cod</span> <b class="cal-cod" id="calCod">—</b></div>
+            <div class="cal-adresa"><span data-i18n="cal.tab.fisa">Fișa pe tabletă</span> <b id="calUrlFisa">—</b></div>
+            <p class="ses-modal-sub cal-nota" data-i18n="cal.tab.nota">Nu se conectează? Rețelele de universitate blochează des legăturile dintre dispozitive: folosește hotspotul telefonului. Pe Mac, la prima folosire, apasă „Permite” la întrebarea despre conexiunile de intrare.</p>
+            <div class="ses-modal-act">
+                <button class="btn-mic" onclick="Calibrare.opresteTableta()" data-i18n="cal.tab.opreste">Oprește accesul din rețea</button>
+                <button class="btn-mic" onclick="Calibrare.inchideTableta()" data-i18n="cal.tab.inchide">Închide</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='prezenta.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='i18n.js') }}?v=3"></script>
+    <script src="{{ url_for('static', filename='ui.js') }}?v=2"></script>
+    <script src="{{ url_for('static', filename='setari.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=21"></script>
+    <script src="{{ url_for('static', filename='sistem.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='sesiuni.js') }}?v=15"></script>
+    <script src="{{ url_for('static', filename='voce_ro.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='calibrare.js') }}?v=3"></script>
+    <script>
+        let tickleState=false;
+        function toggleTickle(){
+            tickleState=!tickleState;
+            let b=document.getElementById('btnTickle');
+            if(tickleState){b.innerText="ACTIV";b.classList.add('active');}else{b.innerText="OFF";b.classList.remove('active');}
+            fetch('/api/toggle_tickle',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'state='+tickleState});
+        }
+
+        let isFaceTracking = false;
+        // starea evaluarii in cuvinte (nu „Q3 / 10 (waiting_answer)”)
+        function textFazaEvaluare(d) {
+            const faza = d.autism_phase, n = d.autism_q, total = d.autism_total || 10;
+            if (faza === 'intro' || faza === 'waiting_confirm' || !n) return T('Introducere', 'Introduction');
+            const cuv = { waiting_answer: T('așteaptă răspunsul', 'waiting for the answer'),
+                          analyzing: T('se analizează', 'analysing'), done: T('încheiată', 'finished') }[faza];
+            return T('Întrebarea ', 'Question ') + n + T(' din ', ' of ') + total + (cuv ? ' · ' + cuv : '');
+        }
+        function toggleTracking() {
+            isFaceTracking = !isFaceTracking;
+            const btn = document.getElementById('btnFaceTrack');
+            if(isFaceTracking) {
+                btn.classList.add('active');
+                btn.innerHTML = T('🎯 Urmărire față: pornită', '🎯 Face tracking: on');
+            } else {
+                btn.classList.remove('active');
+                btn.innerHTML = T('🎯 Urmărire față: oprită', '🎯 Face tracking: off');
+            }
+            fetch('/api/toggle_tracking', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: 'state=' + isFaceTracking
+            });
+        }
+
+        let currentLang='RO';
+        function setLanguage(lang){
+            currentLang=lang;
+            document.getElementById('langRO').classList.toggle('active',lang==='RO');
+            document.getElementById('langEN').classList.toggle('active',lang==='EN');
+            fetch('/api/chat/language?lang='+lang).catch(()=>{});
+        }
+
+        let chatPollInterval=null;
+        let statsInterval=null;
+        let chatActive=false;
+        let sessionStart=null;
+        let msgCount=0;
+        let chatStartTime=null;
+        let chatMessages=[];
+        let autismTranscriere=[];
+        let selectedChatProfileId=null;
+        let lastLogId=null;
+
+        // Etichetele se construiesc din cod, deci trec prin T() ca sa urmeze
+        // limba aleasa in setari.
+        function stariChat() {
+            return {
+                'IDLE':       { label: T('Inactiv', 'Idle'),        desc: T('Aștept comanda de start', 'Waiting for the start command'), dot: 'idle',       wave: false },
+                'LISTENING':  { label: T('Ascultă...', 'Listening...'), desc: T('Vorbește acum — te aud!', 'Speak now — I can hear you!'), dot: 'listening',  wave: true  },
+                'PROCESSING': { label: T('Procesează', 'Processing'), desc: T('Trimit la Gemini...', 'Sending to Gemini...'),            dot: 'processing', wave: false },
+                'SPEAKING':   { label: T('Vorbește', 'Speaking'),   desc: T('NAO îți răspunde acum', 'NAO is answering now'),           dot: 'speaking',   wave: false },
+            };
+        }
+
+        function applyState(state) {
+            fetch('/api/leds/state',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'state='+state.toLowerCase()}).catch(()=>{});
+            const stari = stariChat();
+            const cfg = stari[state] || stari['IDLE'];
+            document.getElementById('naoStateLabel').textContent=cfg.label;
+            document.getElementById('stateDot').className='state-dot '+cfg.dot;
+            document.getElementById('waveformBars').className=cfg.wave?'waveform-bars active':'waveform-bars';
+            document.getElementById('cicState').textContent = { IDLE: T('În așteptare', 'Waiting'), LISTENING: T('Ascultă', 'Listening'),
+                PROCESSING: T('Se gândește', 'Thinking'), SPEAKING: T('Vorbește', 'Speaking') }[state] || state;
+            document.getElementById('cicState').className='cic-state st-'+state.toLowerCase();
+            document.getElementById('cicDesc').textContent=cfg.desc;
+            ['ledListening','ledProcessing','ledSpeaking'].forEach(id=>document.getElementById(id).classList.remove('led-active'));
+            if(state==='LISTENING')document.getElementById('ledListening').classList.add('led-active');
+            if(state==='PROCESSING')document.getElementById('ledProcessing').classList.add('led-active');
+            if(state==='SPEAKING')document.getElementById('ledSpeaking').classList.add('led-active');
+        }
+
+        function addChatMsg(who, text, feedId, isThinking) {
+            const feed = document.getElementById(feedId);
+            const empty = feed.querySelector('.chat-empty');
+            if (empty) empty.remove();
+
+            const wrap = document.createElement('div');
+            wrap.className = 'chat-msg ' + (who === 'user' ? 'msg-user' : 'msg-nao');
+            if (isThinking) wrap.id = 'thinkingBubble' + feedId;
+            if (who === 'nao') wrap.innerHTML = '<div class="msg-av">🤖</div>';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'msg-bubble';
+            if (isThinking) {
+                bubble.innerHTML = '<span class="think-dot"></span><span class="think-dot"></span><span class="think-dot"></span>';
+            } else {
+                bubble.textContent = text;
+                const ts = document.createElement('div');
+                ts.className = 'msg-ts';
+                ts.textContent = new Date().toLocaleTimeString(
+                window.i18n && window.i18n.limbaCurenta() === 'en' ? 'en-GB' : 'ro-RO',
+                {hour:'2-digit', minute:'2-digit'});
+                bubble.appendChild(ts);
+            }
+            wrap.appendChild(bubble);
+            feed.appendChild(wrap);
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function removeThinking(feedId) {
+            const t = document.getElementById('thinkingBubble' + feedId);
+            if(t) t.remove();
+        }
+
+        function updateSessionStats() {
+            document.getElementById('statMsgs').textContent = msgCount;
+            if (sessionStart) {
+                const secs = Math.floor((Date.now() - sessionStart) / 1000);
+                const m = Math.floor(secs / 60);
+                const s = secs % 60;
+                document.getElementById('statDur').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+            }
+        }
+
+        function startNaoChat() {
+            fetch('/api/chat/start').then(r => r.json()).then(data => {
+                if (data.status !== 'ok') {
+                    alert(data.msg || T('Robotul nu a pornit conversația.',
+                                        'The robot did not start the conversation.'));
+                    return;
+                }
+                chatActive = true;
+                chatStartTime = Date.now();
+                chatMessages = [];
+                sessionStart = Date.now();
+                msgCount = 0;
+                lastLogId = null;
+                document.getElementById('chatFeed').innerHTML =
+                    '<div class="chat-empty"><div class="chat-empty-icon">🤖</div><div>'
+                    + T('NAO este pregătit.', 'NAO is ready.') + '</div></div>';
+
+                document.getElementById('btnChatStart').style.display = 'none';
+                document.getElementById('btnChatStop').style.display = 'inline-flex';
+                applyState('LISTENING');
+                if(chatPollInterval) clearInterval(chatPollInterval);
+                if(statsInterval) clearInterval(statsInterval);
+                chatPollInterval = setInterval(pollChatGeneral, 800);
+                statsInterval = setInterval(updateSessionStats, 1000);
+            }).catch(() => alert(T('Nu am putut vorbi cu aplicația.',
+                                   'Could not reach the application.')));
+        }
+
+        function stopNaoChat() {
+            fetch('/api/chat/stop').catch(() => {});
+            chatActive = false;
+            clearInterval(chatPollInterval);
+            clearInterval(statsInterval);
+            document.getElementById('btnChatStart').style.display = 'inline-flex';
+            document.getElementById('btnChatStop').style.display = 'none';
+            applyState('IDLE');
+        }
+
+        function pollChatGeneral() {
+            fetch('/api/chat/status').then(r=>r.json()).then(data=>{
+                applyState(data.state || 'IDLE');
+                if(data.threshold){
+                    const slider=document.getElementById('threshSlider');
+                    if(slider.value!=data.threshold && document.activeElement!==slider){
+                        slider.value=data.threshold; document.getElementById('threshVal').textContent=data.threshold;
+                    }
+                }
+                if(data.state==='PROCESSING' && !document.getElementById('thinkingBubblechatFeed')) addChatMsg('nao','','chatFeed',true);
+                if(data.state!=='PROCESSING') removeThinking('chatFeed');
+
+                if(data.log && data.log.id && data.log.id !== lastLogId){
+                    lastLogId = data.log.id;
+                    removeThinking('chatFeed');
+                    if(data.log.user){ addChatMsg('user',data.log.user,'chatFeed'); msgCount++; chatMessages.push({rol:'user', text:data.log.user, time:new Date().toLocaleTimeString()}); }
+                    if(data.log.msg){ addChatMsg('nao',data.log.msg,'chatFeed'); msgCount++; chatMessages.push({rol:'nao', text:data.log.msg, time:new Date().toLocaleTimeString()}); }
+                    if(chatMessages.length > 0 && selectedChatProfileId) { document.getElementById('btnSaveChatLog').style.display='inline-flex'; }
+                    updateSessionStats();
+                }
+            }).catch(()=>{});
+        }
+
+        // ==========================================
+        // EVALUARE AUTISM
+        // ==========================================
+        let selectedProfileId = null;
+        let autismPollInterval = null;
+        let lastAutismLogId = null;
+        let currentAutismResult = null;
+        let isAutismPaused = false;
+
+        function loadProfiles() {
+            fetch('/api/profiles').then(r=>r.json()).then(data=>{
+                const sel = document.getElementById('chatProfileSelect');
+                if(sel) {
+                    const prev = sel.value;
+                    sel.innerHTML = '<option value="">— Salvează în profil —</option>';
+                    data.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = p.nume + ' ' + p.prenume + (p.varsta ? ' (' + p.varsta + ' ani)' : '');
+                        sel.appendChild(opt);
+                    });
+                    if(prev) { sel.value = prev; selectedChatProfileId = prev ? parseInt(prev) : null; }
+                }
+                const c=document.getElementById('profilesContainer');
+                c.innerHTML='';
+                data.forEach(p=>{
+                    const div=document.createElement('div');
+                    div.className='profile-item'+(selectedProfileId===p.id?' active':'');
+                    div.onclick=()=>selectProfile(p.id);
+
+                    div.innerHTML=`
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <div style="font-weight:600;">${p.nume} ${p.prenume} <span style="font-size:0.8rem; color:var(--text-muted); font-weight:400;">(${p.varsta} ani)</span></div>
+                            <div style="font-size:0.8rem; color:var(--primary); margin-top:4px;">${p.evaluari?p.evaluari.length:0} evaluări</div>
+                        </div>
+                        <button class="btn-delete-prof" title="Șterge Profil" onclick="deleteProfile('${p.id}', event)">🗑️</button>
+                    </div>`;
+                    c.appendChild(div);
+                });
+            }).catch(()=>{});
+        }
+
+        function deleteProfile(id, event) {
+            event.stopPropagation();
+            if(confirm(T("Ștergi definitiv acest profil și tot istoricul lui?",
+                         "Permanently delete this profile and all of its history?"))) {
+                fetch('/api/profiles/delete/' + id, {method: 'POST'})
+                .then(r => r.json())
+                .then(data => {
+                    if(selectedProfileId === id) {
+                        selectedProfileId = null;
+                        document.getElementById('lblSelectedProfile').textContent =
+                            T("Niciun profil selectat", "No profile selected");
+                        resetEvaluareUI(true);
+                    }
+                    loadProfiles();
+                }).catch(()=>alert(T('Nu am putut șterge profilul.',
+                                     'Could not delete the profile.')));
+            }
+        }
+
+        function selectProfile(id) {
+            selectedProfileId=id;
+            if (window.Calibrare) Calibrare.laProfil(id);
+            loadProfiles();
+            fetch('/api/profiles').then(r=>r.json()).then(data=>{
+                const p=data.find(x=>x.id===id);
+                if(p) {
+                    document.getElementById('lblSelectedProfile').textContent=`Profil activ: ${p.nume} ${p.prenume}`;
+                    document.getElementById('lblSelectedProfile').dataset.nume = `${p.nume} ${p.prenume}`;
+                    resetEvaluareUI(true);
+
+                    if(p.evaluari && p.evaluari.length > 0) {
+                        renderEvalHistory(p.evaluari, p.evaluari.length - 1);
+                        document.getElementById('btnSaveEval').style.display='none';
+                    } else {
+                        document.getElementById('evalResultsPanel').style.display='none';
+                        document.getElementById('evalHistory').style.display='none';
+                        currentAutismResult = null;
+                    }
+                }
+            }).catch(()=>{});
+        }
+
+        function addProfile() {
+            const nume=document.getElementById('profNume').value.trim();
+            const prenume=document.getElementById('profPrenume').value.trim();
+            const varsta=document.getElementById('profVarsta').value.trim();
+            if(!nume&&!prenume){alert(T('Scrie cel puțin numele sau prenumele.',
+                                        'Enter at least the last or first name.'));return;}
+            // acelasi nume de doua ori duce usor la evaluari salvate in fisa gresita
+            fetch('/api/profiles').then(r=>r.json()).then(lista=>{
+                const cheie = (nume + ' ' + prenume).trim().toLowerCase();
+                const dublura = (lista || []).some(p => ((p.nume || '') + ' ' + (p.prenume || '')).trim().toLowerCase() === cheie);
+                if (dublura && !confirm(T('Există deja un profil „' + (nume + ' ' + prenume).trim() + '”. Adaugi totuși unul nou, cu același nume?',
+                                          'A profile named “' + (nume + ' ' + prenume).trim() + '” already exists. Add another one with the same name?'))) return null;
+                return fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nume,prenume,varsta})});
+            })
+            .then(r=>r ? r.json() : null).then(data=>{
+                if(!data) return;
+                if(data.status==='ok'){
+                    document.getElementById('profNume').value='';
+                    document.getElementById('profPrenume').value='';
+                    document.getElementById('profVarsta').value='';
+                    loadProfiles();
+                }
+            }).catch(()=>{});
+        }
+
+        // Cu "Înregistrează" bifat (modul dezvoltator), pornește întâi camera și
+        // sesiunea înregistrată, apoi evaluarea. Fără cameră, poți continua fără.
+        function startEvaluare(faraCalibrare) {
+            if(!selectedProfileId) { alert(T("Selectează întâi un profil.",
+                                             "Select a profile first.")); return; }
+            // robotul incepe cu calibrarea scurta (se poate debifa), apoi trece singur la evaluare
+            if (faraCalibrare !== true && window.Calibrare && Calibrare.inainte()) { Calibrare.porneste(true); return; }
+            const rec = document.getElementById('recWebcam');
+            const modDev = (typeof ADMIN_MODE !== 'undefined' && ADMIN_MODE);
+            if (modDev && rec && rec.checked && window.Inregistrare && !Inregistrare.activa()) {
+                const lbl = document.getElementById('lblSelectedProfile');
+                const profil = lbl.dataset.nume || lbl.textContent.replace(/^[^:]*:\s*/, '');
+                Inregistrare.porneste({ profil_id: selectedProfileId, profil: profil })
+                    .then(() => startEvaluareEfectiv())
+                    .catch(err => {
+                        if (confirm(T('Nu am putut porni camera (' + err + ').\nContinui evaluarea fără înregistrare?',
+                                      'Could not start the camera (' + err + ').\nContinue without recording?')))
+                            startEvaluareEfectiv();
+                    });
+                return;
+            }
+            // pe robot: robotul filmeaza cu camera lui, laptopul analizeaza la final
+            if (!modDev && rec && rec.checked) {
+                const lbl = document.getElementById('lblSelectedProfile');
+                const profil = lbl.dataset.nume || lbl.textContent.replace(/^[^:]*:\s*/, '');
+                startEvaluareEfectiv('?inreg=1&profil_id=' + encodeURIComponent(selectedProfileId) + '&profil=' + encodeURIComponent(profil));
+                return;
+            }
+            startEvaluareEfectiv();
+        }
+
+        function startEvaluareEfectiv(parametri) {
+            if (typeof parametri !== 'string' || parametri[0] !== '?') parametri = '';
+
+            document.getElementById('btnEvalStart').style.display='none';
+            document.getElementById('btnEvalReset').style.display='none';
+            document.getElementById('btnEvalPause').style.display='inline-flex';
+            document.getElementById('btnEvalPause').innerHTML='⏸ Pauză';
+            document.getElementById('btnEvalStop').style.display='inline-flex';
+
+            document.getElementById('autismChatFeed').innerHTML = '<div class="chat-empty"><div class="chat-empty-icon">🧠</div><div>Se conectează la NAO...</div><small>Așteaptă câteva momente</small></div>';
+            isAutismPaused = false;
+
+            autismEroareAratata = null;
+            fetch('/api/autism/start' + (parametri || ''))
+            .then(r => {
+                if (!r.ok) throw new Error('Eroare status: ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                lastAutismLogId = null;
+                currentAutismResult = null;
+                document.getElementById('evalResultsPanel').style.display='none';
+                document.getElementById('btnSaveEval').style.display='block';
+                if(autismPollInterval) clearInterval(autismPollInterval);
+                autismPollInterval=setInterval(pollAutism, 1000);
+            })
+            .catch(() => {
+                fetch('/api/autism/start', {method: 'POST'})
+                .then(r => r.json())
+                .then(data => {
+                    lastAutismLogId = null;
+                    currentAutismResult = null;
+                    document.getElementById('evalResultsPanel').style.display='none';
+                    if(autismPollInterval) clearInterval(autismPollInterval);
+                    autismPollInterval=setInterval(pollAutism, 1000);
+                }).catch(()=>{});
+            });
+        }
+
+        function togglePauseEvaluare() {
+            const btn = document.getElementById('btnEvalPause');
+            if(!isAutismPaused) {
+                if (window.Inregistrare) Inregistrare.pauza();
+                fetch('/api/autism/pause').catch(()=>{});
+                isAutismPaused = true;
+                btn.innerHTML = '▶ Reluare';
+            } else {
+                if (window.Inregistrare) Inregistrare.reluare();
+                fetch('/api/autism/resume').catch(()=>{});
+                isAutismPaused = false;
+                btn.innerHTML = '⏸ Pauză';
+            }
+        }
+
+        function stopEvaluare() {
+            if(confirm(T("Oprești definitiv evaluarea în curs? Datele nesalvate se pierd.",
+                         "Stop the running screening for good? Unsaved data will be lost."))) {
+                // evaluarea oprita nu se pastreaza: nici video-ul ei
+                if (window.Inregistrare) Inregistrare.anuleaza();
+                fetch('/api/autism/stop')
+                    .catch(() => fetch('/api/autism/stop', {method:'POST'}).catch(()=>{}));
+                isAutismPaused = false;
+                document.getElementById('autismChatFeed').querySelectorAll('[id^="thinkingBubble"]').forEach(b => b.remove());
+
+                clearInterval(autismPollInterval);
+                document.getElementById('btnEvalPause').style.display='none';
+                document.getElementById('btnEvalStop').style.display='none';
+
+                document.getElementById('btnEvalStart').style.display='inline-flex';
+                document.getElementById('btnEvalStart').innerHTML=T('▶ Reîncepe evaluarea', '▶ Restart screening');
+                document.getElementById('btnEvalReset').style.display='inline-flex';
+                document.getElementById('autismProgress').textContent =
+                    T("Evaluare oprită manual.", "Screening stopped manually.");
+
+                // Reseteaza vizual interfața
+                applyState('IDLE');
+            }
+        }
+
+        function resetEvaluareUI(force = false) {
+            if(!force && !confirm(T("Cureți ecranul de conversație?",
+                                    "Clear the conversation screen?"))) return;
+
+            document.getElementById('autismChatFeed').innerHTML = '<div class="chat-empty"><div class="chat-empty-icon">🧠</div><div>' + T('Profil selectat', 'Profile selected') + '</div><small>' + T('Apasă Pornește evaluarea pentru o sesiune nouă.', 'Press Start screening for a new session.') + '</small></div>';
+            document.getElementById('autismProgress').textContent =
+                T("0 / 10 întrebări", "0 / 10 questions");
+            document.getElementById('btnEvalReset').style.display='none';
+            document.getElementById('btnEvalStart').innerHTML=T('▶ Pornește evaluarea', '▶ Start screening');
+        }
+
+        let autismFaza = 'idle', autismEroareAratata = null;
+        function pollAutism() {
+            fetch('/api/chat/status').then(r=>r.json()).then(data=>{
+                autismFaza = data.autism_phase || 'idle';
+                if(data.autism_error && data.autism_error !== autismEroareAratata) {
+                    autismEroareAratata = data.autism_error;
+                    notifica(data.autism_error, 'atentie');
+                }
+                if(data.autism_active || data.autism_phase === 'done'){
+
+                    // FIX: Actualizam feedback-ul vizual (Ochii, starea) si in Autism Mode!
+                    applyState(data.state || 'IDLE');
+
+                    if(data.autism_paused && !isAutismPaused) {
+                        isAutismPaused = true;
+                        document.getElementById('btnEvalPause').innerHTML = '▶ Reluare';
+                    }
+
+                    let statusText = textFazaEvaluare(data);
+                    // in timpul analizei conteaza etapa, nu numarul intrebarii
+                    if(data.autism_stage) statusText = data.autism_stage;
+                    else if(data.autism_phase === 'analyzing') statusText = T('Se analizează răspunsurile...', 'Analysing the answers...');
+                    if(data.autism_paused) statusText = `⏸ PAUZĂ | ${statusText}`;
+                    document.getElementById('autismProgress').textContent = statusText;
+
+                    if(data.state==='PROCESSING' && !document.getElementById('thinkingBubbleautismChatFeed')) addChatMsg('nao','','autismChatFeed',true);
+                    if(data.state!=='PROCESSING') removeThinking('autismChatFeed');
+
+                    if(data.log && data.log.id && data.log.id !== lastAutismLogId){
+                        lastAutismLogId=data.log.id;
+                        removeThinking('autismChatFeed');
+                        if(data.log.user && !(typeof ADMIN_MODE !== 'undefined' && ADMIN_MODE)) { addChatMsg('user',data.log.user,'autismChatFeed'); autismTranscriere.push({rol:'user', text:data.log.user, intrebare: data.log.autism_q||null}); }
+                        if(data.log.msg) { addChatMsg('nao',data.log.msg,'autismChatFeed'); autismTranscriere.push({rol:'nao', text:data.log.msg}); }
+                    }
+                    const areRezultat = data.autism_result && data.autism_result.scor_total !== undefined;
+                    if(data.autism_phase==='done' && !currentAutismResult && (areRezultat || !data.autism_active)){
+                        removeThinking('autismChatFeed');
+                        if (areRezultat) {
+                            currentAutismResult = data.autism_result;
+                            showAutismResults(data.autism_result);
+                            document.getElementById('autismProgress').textContent = T('Evaluare încheiată', 'Screening finished');
+                        } else {
+                            document.getElementById('autismProgress').textContent = T('Analiza nu a reușit', 'The analysis failed');
+                        }
+
+                        clearInterval(autismPollInterval);
+                        document.getElementById('btnEvalPause').style.display='none';
+                        document.getElementById('btnEvalStop').style.display='none';
+                        document.getElementById('btnEvalStart').style.display='inline-flex';
+                        document.getElementById('btnEvalStart').innerHTML=T('▶ Pornește evaluarea', '▶ Start screening');
+                        document.getElementById('btnEvalReset').style.display='inline-flex';
+
+                        applyState('IDLE');
+                    }
+                }
+            }).catch(()=>{});
+        }
+
+        // Modul dezvoltator: raspunsul copilului se scrie aici (pe robot, il aude microfonul).
+        function trimiteRaspunsAutism() {
+            const camp = document.getElementById('autRaspunsText');
+            const text = camp.value.trim();
+            if (!text || camp.disabled) return;
+            camp.value = '';
+            addChatMsg('user', text, 'autismChatFeed');
+            autismTranscriere.push({ rol: 'user', text: text });
+            addChatMsg('nao', '', 'autismChatFeed', true);
+            fetch('/api/admin/chat', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                                       body: 'text=' + encodeURIComponent(text) })
+                .then(r => r.json()).then(d => {
+                    if (d.status !== 'ok') { removeThinking('autismChatFeed'); notifica(d.msg || T('Răspunsul nu a fost primit.', 'The answer was not received.'), 'eroare'); }
+                    else if (d.eroare) notifica(d.eroare, 'atentie');
+                }).catch(() => removeThinking('autismChatFeed'));
+            camp.focus();
+        }
+
+        // campul de raspuns e activ doar cat ruleaza evaluarea
+        setInterval(() => {
+            const camp = document.getElementById('autRaspunsText'), btn = document.getElementById('autRaspunsBtn');
+            if (!camp) return;
+            const activ = document.getElementById('btnEvalStop').style.display !== 'none' && !isAutismPaused && autismFaza !== 'analyzing' && autismFaza !== 'done';
+            camp.disabled = btn.disabled = !activ;
+        }, 400);
+
+        function showAutismResults(res) {
+            document.getElementById('evalResultsPanel').style.display='block';
+            document.getElementById('resScor').textContent=res.scor_total;
+            const lvl=document.getElementById('resNivel');
+            document.getElementById('resMax').textContent = '/' + (res.scor_maxim || (res.scor_contact_vizual !== undefined ? 33 : 30));
+            aratContactVizual(res.contact_vizual);
+            lvl.textContent=res.nivel;
+            lvl.className='badge-nivel bg-'+res.nivel.toLowerCase().replace('ă','a').replace('ș','s');
+            const ul=document.getElementById('resObs');
+            ul.innerHTML='';
+            if(res.observatii){ res.observatii.forEach(o=>{ const li=document.createElement('li'); li.textContent=o; ul.appendChild(li); }); }
+        }
+
+        // contactul vizual masurat din video (cand evaluarea s-a inregistrat)
+        function aratContactVizual(c) {
+            const el = document.getElementById('resContact');
+            if (!c) { el.style.display = 'none'; el.innerHTML = ''; return; }
+            const p = v => (v === null || v === undefined) ? '—' : Math.round(v) + '%';
+            const scor = (c.scor === null || c.scor === undefined)
+                ? '<span class="rc-nota">' + T('nepunctat', 'not scored') + (c.motiv ? ': ' + c.motiv : '') + '</span>'
+                : '<b>' + c.scor + '</b>/3 ' + T('în scorul total', 'in the total score');
+            el.innerHTML =
+                '<div class="rc-titlu">' + T('CONTACT VIZUAL (din înregistrare)', 'EYE CONTACT (from the recording)') + '</div>' +
+                '<div class="rc-valori">' +
+                    '<div><span class="rc-mare">' + p(c.contact) + '</span><small>' +
+                        (c.contact_ochi !== null && c.contact_ochi !== undefined
+                            ? T('față ', 'face ') + p(c.contact_fata) + ' · ' + T('ochi ', 'eyes ') + p(c.contact_ochi)
+                            : T('toată sesiunea', 'whole session')) + '</small></div>' +
+                    '<div><span>' + p(c.intrebari) + '</span><small>' + T('când robotul vorbește', 'while the robot speaks') + '</small></div>' +
+                    (c.gandire !== undefined ? '<div><span>' + p(c.gandire) + '</span><small>' + T('când se gândește', 'while thinking') + '</small></div>' : '') +
+                    '<div><span>' + p(c.raspunsuri) + '</span><small>' + T('când răspunde', 'while answering') + '</small></div>' +
+                '</div>' +
+                '<div class="rc-jos">' + T('Scor item', 'Item score') + ': ' + scor +
+                    (c.sesiune ? ' · <a href="#" onclick="deschideSesiunea(\'' + c.sesiune + '\'); return false;">' + T('vezi sesiunea', 'open the session') + '</a>' : '') +
+                '</div>';
+            el.style.display = 'block';
+        }
+
+        function deschideSesiunea(sid) {
+            setTab('sesiuni', { currentTarget: document.querySelector('.nav-item[onclick*="\'sesiuni\'"]') });
+            if (window.Sesiuni && Sesiuni.deschide) Sesiuni.deschide(sid);
+        }
+
+        function renderEvalHistory(evaluari, activeIdx) {
+            const wrap = document.getElementById('evalHistory');
+            const list = document.getElementById('evalHistoryList');
+            list.innerHTML = '';
+            if(!evaluari || evaluari.length === 0) { wrap.style.display='none'; return; }
+            wrap.style.display = evaluari.length > 1 ? 'block' : 'none';
+            evaluari.forEach((ev, i) => {
+                const b = document.createElement('button');
+                const isActive = (i === activeIdx);
+                b.textContent = '#' + (i+1) + ' · ' + (ev.data||'') + ' · ' + (ev.nivel||'');
+                b.style.cssText = 'padding:5px 10px; border-radius:6px; cursor:pointer; font-size:0.75rem; border:1px solid var(--border); '
+                    + (isActive ? 'background:var(--primary); color:white; font-weight:600;' : 'background:var(--card-2); color:var(--text-muted);');
+                b.onclick = () => renderEvalHistory(evaluari, i);
+                list.appendChild(b);
+            });
+            const ev = evaluari[activeIdx];
+            currentAutismResult = ev;
+            showAutismResults(ev);
+        }
+
+        function saveEvaluare() {
+            if(!selectedProfileId||!currentAutismResult) return;
+            const payload = Object.assign({}, currentAutismResult, { transcriere: autismTranscriere });
+            fetch('/api/profiles/'+selectedProfileId+'/evaluare',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+            .then(r=>r.json()).then(data=>{
+                if(data.status==='ok'){
+                    document.getElementById('btnSaveEval').style.display='none';
+                    showToast(data.evaluare && data.evaluare.sesiune
+                        ? T('Evaluarea și înregistrarea video au fost salvate.', 'The screening and its video have been saved.')
+                        : T('Evaluarea a fost salvată.', 'The screening has been saved.'), 'success');
+                    if (data.evaluare) currentAutismResult = data.evaluare;
+                    loadProfiles();
+                }
+            }).catch(()=>{});
+        }
+
+        function saveChatLog() {
+            if(!selectedChatProfileId || chatMessages.length === 0) {
+                alert(T('Selectează un profil și asigură-te că există mesaje.',
+                        'Select a profile and make sure there are messages.'));
+                return;
+            }
+            const durata = chatStartTime ? Math.round((Date.now()-chatStartTime)/1000) + 's' : '';
+            fetch('/api/profiles/'+selectedChatProfileId+'/chat',{
+                method:'POST', headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({mesaje: chatMessages, durata: durata})
+            }).then(r=>r.json()).then(data=>{
+                if(data.status==='ok'){
+                    document.getElementById('btnSaveChatLog').style.display='none';
+                    showToast(T('Conversația a fost salvată în profil.',
+                                'The conversation has been saved to the profile.'), 'success');
+                    loadProfiles();
+                }
+            }).catch(()=>{});
+        }
+
+        function showToast(msg, type) {
+            let t = document.getElementById('globalToast');
+            if(!t) {
+                t = document.createElement('div');
+                t.id = 'globalToast';
+                t.style.cssText = 'position:fixed;bottom:30px;right:30px;padding:12px 22px;border-radius:8px;font-weight:600;z-index:9999;transition:opacity 0.5s;font-size:0.9rem;box-shadow:0 6px 20px rgba(0,0,0,0.22);';
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            t.style.background = type==='success' ? 'var(--success)' : 'var(--danger)';
+            t.style.color = 'white';
+            t.style.opacity = '1';
+            clearTimeout(t._timeout);
+            t._timeout = setTimeout(()=>{ t.style.opacity='0'; }, 3500);
+        }
+
+        function updateThreshold(val) {
+            document.getElementById('threshVal').textContent = val;
+            fetch('/api/chat/threshold?val=' + val).catch(() => {});
+        }
+
+        // ==========================================
+        // UPDATE TELEMETRIE
+        // ==========================================
+        function setSysBadge(id, isActive, text) {
+            const el = document.getElementById(id);
+            if(!el) return;
+            if(isActive) {
+                el.className = 'sys-badge active';
+                el.querySelector('span').textContent = text || 'Activ';
+            } else {
+                el.className = 'sys-badge inactive';
+                el.querySelector('span').textContent = text || 'Inactiv';
+            }
+        }
+
+        function pollTelemetry() {
+            fetch('/api/telemetry').then(r=>r.json()).then(data=>{
+                if(data.systems) {
+                    const sys = data.systems;
+
+                    let lifeText = sys.autonomous_life;
+                    let lifeActive = (lifeText === 'interactive' || lifeText === 'solitary');
+                    setSysBadge('sys-life', lifeActive, lifeText);
+
+                    setSysBadge('sys-face', sys.face_tracking);
+                    setSysBadge('sys-tickle', sys.tickle_sensor);
+
+                    fetch('/api/update').then(r=>r.json()).then(upd=>{
+                        setSysBadge('sys-gemini', upd.voice_active);
+                    }).catch(()=>{});
+
+                    fetch('/api/autism/status').then(r=>r.json()).then(aut=>{
+                        setSysBadge('sys-autism', aut.autism_active);
+                    }).catch(()=>{});
+                }
+            }).catch(()=>{});
+        }
+
+        window.onload = () => {
+            loadProfiles();
+            // Fila Telemetrie se actualizeaza doar cat timp e chiar deschisa.
+            setInterval(() => {
+                if (document.hidden) return;
+                if (!document.getElementById('tele').classList.contains('active')) return;
+                pollTelemetry();
+            }, 2000);
+        };
+    </script>
+</body>
+</html>
